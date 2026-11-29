@@ -13,6 +13,9 @@ Style guides: `github.com/lemomo-ai/lemo-opuscar` → `styles/<slug>/STYLE.md` (
 | D | Thinking, Fast and Slow | Daniel Kahneman | `chalkboard` (deep green slate, chalk writes itself, write the wrong belief → wipe → write the truth) | every bias is "a misconception set right" | 30 | Mind |
 | E | Rich Dad Poor Dad | Robert Kiyosaki | `midcentury-toon` (1950s classroom-film look, flat offset colour, geometric people, cool jazz) | a money fable with two characters, like a 1950s "follow along" film | 12 | RichDad |
 
+Cover accent per slot: A `#F5AA00` (ink `#1E1E22`) · B `#FF48B0` (ink `#FFFFFF`) · C `#B02E22` (ink `#F2ECDE`) · D `#F2D46A` (ink `#1F3A2E`) · E `#2E7D74` (ink `#FFFFFF`).
+Daily times (IST): A 11:07 · B 12:13 · C 13:19 · D 14:23 · E 15:29 (one scheduled task per slot).
+
 Episode count follows book length (Thinking Fast and Slow is longest → 30; Ikigai / Rich Dad are short → 12).
 When a slot's book finishes, the slot moves to the next book in the **queue** (same daily time):
 1. Deep Work — Cal Newport — `pixel-rpg` (focus as a quest, distractions as monsters) — 14 reels
@@ -21,7 +24,7 @@ When a slot's book finishes, the slot moves to the next book in the **queue** (s
 4. The 7 Habits of Highly Effective People — Stephen Covey — `stick-explainer` — 14 reels
 Write the new book's episode list into this file before its first reel.
 
-Note: Atomic Habits had a pilot (BookBytes01, motion-graphics look). Slot A restarts at EP01 in sketchnote; the pilot is a bonus.
+Note: Atomic Habits had a pilot (BookBytes01, Remotion motion-graphics look). Slot A starts at EP01 in sketchnote; the pilot is a bonus. Ek Panna reels are built with the Lemo-Opuscar engine (see WORKFLOW.md).
 
 ---
 
