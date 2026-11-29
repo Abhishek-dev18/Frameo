@@ -1,0 +1,15 @@
+Office से निकलते ही Google Maps खोला, और आगे road पूरी लाल. पर Maps को कैसे पता, कि इस road पर अभी traffic है? चलो, अंदर चलते हैं.
+---
+ये आपका शहर है, शाम के rush hour में. Green मतलब traffic चल रहा है, orange मतलब धीमा, और red मतलब लगभग रुका हुआ. और ये रंग, सड़क पर चल रहे phones से बनते हैं.
+---
+एक road पर चलते हैं. सैकड़ों गाड़ियाँ, और लगभग हर गाड़ी में एक phone. जिनकी location on है, उनका data Google तक जाता है, और Maps सबका data मिलाकर, इस road की speed निकालता है.
+---
+जब इस road पर सबकी speed गिरती है, तो Maps समझ जाता है कि आगे jam है, और road लाल हो जाती है. कोई driver report करे कि lane बंद है, तो वो भी जल्दी दिख जाता है.
+---
+अब एक phone. इसे अपनी location कैसे पता? इसमें एक GPS receiver है, जो आसमान से आते satellite signals सुनता है. धरती पर लगभग कहीं से भी, कम से कम चार GPS satellites दिखते हैं.
+---
+हर GPS satellite, लगभग बीस हज़ार किलोमीटर ऊपर है. Signal को phone तक पहुँचने में कितना time लगा, उससे दूरी निकलती है. चार satellites की दूरियाँ मिलाओ, तो map पर आपका dot.
+---
+अब वापस ऊपर. ETA के लिए Maps पुराने traffic patterns को live traffic से मिलाता है, और DeepMind के साथ बना AI model आगे का traffic predict करता है. Google के हिसाब से, ETA सत्तानवे percent से ज़्यादा trips पर सही रहता है.
+---
+तो satellites से dot, dots से road, और roads से पूरा map. ये simplified version था, पर हर लाल road के पीछे यही होता है. Follow करो Debug Diaries.

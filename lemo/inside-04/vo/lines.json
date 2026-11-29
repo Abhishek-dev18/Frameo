@@ -1,0 +1,205 @@
+[
+ {
+  "id": "v1",
+  "hi": "Office से निकलते ही Google Maps खोला, और आगे road पूरी लाल. पर Maps को कैसे पता, कि इस road पर अभी traffic है? चलो, अंदर चलते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Office se nikalte hi Maps khola, aage road poori laal.",
+    "en": "Leaving office, you open Maps: the road ahead is red."
+   },
+   {
+    "t": 3.874,
+    "hg": "Par Maps ko kaise pata, abhi yahan traffic hai?",
+    "en": "But how does Maps know there's traffic here right now?"
+   },
+   {
+    "t": 7.359,
+    "hg": "Chalo, andar chalte hain.",
+    "en": "Let's go inside."
+   }
+  ]
+ },
+ {
+  "id": "v2",
+  "hi": "ये आपका शहर है, शाम के rush hour में. Green मतलब traffic चल रहा है, orange मतलब धीमा, और red मतलब लगभग रुका हुआ. और ये रंग, सड़क पर चल रहे phones से बनते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ye aapka shehar hai, shaam ke rush hour mein.",
+    "en": "This is your city at evening rush hour."
+   },
+   {
+    "t": 2.796,
+    "hg": "Green: traffic chal raha, orange: dheema,",
+    "en": "Green: moving. Orange: slow."
+   },
+   {
+    "t": 5.737,
+    "hg": "aur red: lagbhag ruka hua.",
+    "en": "Red: almost stopped."
+   },
+   {
+    "t": 7.783,
+    "hg": "Aur ye rang, sadak ke phones se bante hain.",
+    "en": "And these colours come from phones on the road."
+   }
+  ]
+ },
+ {
+  "id": "v3",
+  "hi": "एक road पर चलते हैं. सैकड़ों गाड़ियाँ, और लगभग हर गाड़ी में एक phone. जिनकी location on है, उनका data Google तक जाता है, और Maps सबका data मिलाकर, इस road की speed निकालता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ek road par chalte hain.",
+    "en": "Let's go down to one road."
+   },
+   {
+    "t": 1.601,
+    "hg": "Saikdon gaadiyan, lagbhag har gaadi mein ek phone.",
+    "en": "Hundreds of cars, a phone in almost every one."
+   },
+   {
+    "t": 5.01,
+    "hg": "Jinki location on hai, unka data Google tak jaata hai,",
+    "en": "Phones with location on send data to Google,"
+   },
+   {
+    "t": 8.722,
+    "hg": "aur Maps sab mila kar road ki speed nikaalta hai.",
+    "en": "and Maps combines it all into this road's speed."
+   }
+  ]
+ },
+ {
+  "id": "v4",
+  "hi": "जब इस road पर सबकी speed गिरती है, तो Maps समझ जाता है कि आगे jam है, और road लाल हो जाती है. कोई driver report करे कि lane बंद है, तो वो भी जल्दी दिख जाता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Sabki speed giri, to Maps samajh jaata hai: aage jam.",
+    "en": "When everyone's speed drops, Maps knows: a jam ahead."
+   },
+   {
+    "t": 5.0,
+    "hg": "Aur road laal ho jaati hai.",
+    "en": "And the road turns red."
+   },
+   {
+    "t": 7.064,
+    "hg": "Driver report kare ki lane band hai,",
+    "en": "A driver reports that a lane is closed,"
+   },
+   {
+    "t": 9.565,
+    "hg": "to wo bhi jaldi dikh jaata hai.",
+    "en": "and that shows up quickly too."
+   }
+  ]
+ },
+ {
+  "id": "v5",
+  "hi": "अब एक phone. इसे अपनी location कैसे पता? इसमें एक GPS receiver है, जो आसमान से आते satellite signals सुनता है. धरती पर लगभग कहीं से भी, कम से कम चार GPS satellites दिखते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ab ek phone. Ise apni location kaise pata?",
+    "en": "Now one phone. How does it know where it is?"
+   },
+   {
+    "t": 3.017,
+    "hg": "Isme GPS receiver hai, jo satellite signals sunta hai.",
+    "en": "Its GPS receiver listens to signals from the sky."
+   },
+   {
+    "t": 7.705,
+    "hg": "Dharti par lagbhag kahin se bhi,",
+    "en": "From almost anywhere on Earth,"
+   },
+   {
+    "t": 9.088,
+    "hg": "kam se kam chaar GPS satellites dikhte hain.",
+    "en": "at least four GPS satellites are in view."
+   }
+  ]
+ },
+ {
+  "id": "v6",
+  "hi": "हर GPS satellite, लगभग बीस हज़ार किलोमीटर ऊपर है. Signal को phone तक पहुँचने में कितना time लगा, उससे दूरी निकलती है. चार satellites की दूरियाँ मिलाओ, तो map पर आपका dot.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Har satellite lagbhag 20,200 km upar hai.",
+    "en": "Each satellite is about 20,200 km up."
+   },
+   {
+    "t": 3.178,
+    "hg": "Signal ko pahunchne mein kitna time laga, usse doori.",
+    "en": "The signal's travel time gives the distance."
+   },
+   {
+    "t": 7.022,
+    "hg": "Chaar dooriyan milao, to map par aapka dot.",
+    "en": "Combine four distances: your dot on the map."
+   }
+  ]
+ },
+ {
+  "id": "v7",
+  "hi": "अब वापस ऊपर. ETA के लिए Maps पुराने traffic patterns को live traffic से मिलाता है, और DeepMind के साथ बना AI model आगे का traffic predict करता है. Google के हिसाब से, ETA सत्तानवे percent से ज़्यादा trips पर सही रहता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ab wapas upar.",
+    "en": "Now, back up."
+   },
+   {
+    "t": 1.159,
+    "hg": "ETA ke liye: purane traffic patterns + live traffic,",
+    "en": "For ETAs, Maps mixes past patterns with live traffic,"
+   },
+   {
+    "t": 4.743,
+    "hg": "aur DeepMind ke saath bana AI model",
+    "en": "and an AI model built with DeepMind"
+   },
+   {
+    "t": 6.947,
+    "hg": "aage ka traffic predict karta hai.",
+    "en": "predicts the traffic ahead."
+   },
+   {
+    "t": 8.818,
+    "hg": "Google ke hisaab se, 97% se zyada trips par ETA sahi.",
+    "en": "Google says its ETAs are accurate on over 97% of trips."
+   }
+  ]
+ },
+ {
+  "id": "v8",
+  "hi": "तो satellites से dot, dots से road, और roads से पूरा map. ये simplified version था, पर हर लाल road के पीछे यही होता है. Follow करो Debug Diaries.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Satellites se dot, dots se road, roads se poora map.",
+    "en": "Satellites make a dot, dots make a road, roads make the map."
+   },
+   {
+    "t": 4.314,
+    "hg": "Ye simplified version tha,",
+    "en": "This was the simplified version,"
+   },
+   {
+    "t": 5.88,
+    "hg": "par har laal road ke peeche yahi hota hai.",
+    "en": "but this is what's behind every red road."
+   },
+   {
+    "t": 8.064,
+    "hg": "Follow karo Debug Diaries.",
+    "en": "Follow Debug Diaries."
+   }
+  ]
+ }
+]
