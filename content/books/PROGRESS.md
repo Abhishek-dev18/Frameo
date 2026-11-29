@@ -12,5 +12,5 @@
 - 2026-11-29 · pilot · Atomic Habits "1% better" (BookBytes01, motion-graphics look — bonus, not part of the sketchnote series)
 - 2026-11-29 · E · Rich Dad Poor Dad EP01 "Do papa, do soch" (midcentury-toon, kit-richdad created)
 - 2026-11-29 · A · Atomic Habits EP01/20 "1% better every day" (sketchnote; kit-atomic created; pilot audio moved to content/books/pilot-atomic)
-| C | Ikigai (ink-wash) | 1 |
-| D | Thinking, Fast and Slow (chalkboard) | 1 |
+- 2026-11-29 · C · Ikigai EP01 "Ikigai = a reason to get up (the 4-circle diagram is in the book but not Japanese)" (ink-wash, 56 s)
+- 2026-11-29 · D · EP01/30 · Thinking, Fast and Slow "System 1 vs System 2" (chalkboard, kit lemo/books/kit-thinking created) · OnePage-ThinkingFastSlow-EP01.mp4
