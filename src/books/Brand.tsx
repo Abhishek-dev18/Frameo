@@ -172,4 +172,33 @@ export const OnePageIconC: React.FC = () => (
 );
 export const ONE_PAGE_ICONS = {A: OnePageIconA, B: OnePageIconB, C: OnePageIconC};
 
+
+// ---------- One Page Bytes icon: a page with a "1" and a bite taken out of its corner ----------
+const biteMask = (_cx: number, _cy: number) => [[690, 168, 64], [762, 196, 70], [806, 262, 68], [810, 338, 56]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#000" />);
+export const OnePageBytesIcon: React.FC<{bg?: string; paper?: string; ink?: string; accent?: string}> = ({bg = "radial-gradient(circle at 50% 40%, #2A2520, #14110E 75%)", paper = "#F4EEE2", ink = "#1E1E22", accent = "#F5B841"}) => (
+  <AbsoluteFill style={{background: bg}}>
+    <svg width={1080} height={1080} viewBox="0 0 1080 1080">
+      <defs>
+        <filter id="sh3" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="22" stdDeviation="22" floodColor="#000" floodOpacity="0.5" /></filter>
+        <mask id="bite">
+          <rect x={0} y={0} width={1080} height={1080} fill="#fff" />
+          {biteMask(800, 170)}
+        </mask>
+      </defs>
+      <g filter="url(#sh3)" transform="rotate(-4 540 540)">
+        <g mask="url(#bite)">
+          <rect x={290} y={170} width={510} height={740} rx={18} fill={paper} />
+          <rect x={325} y={640} width={440} height={80} rx={20} fill={accent} />
+          <text x={540} y={600} textAnchor="middle" fontFamily="'Archivo Variable', sans-serif" fontWeight={900} fontSize={520} fill={ink} style={{fontStretch: "70%"} as React.CSSProperties}>1</text>
+          {[0, 1].map((i) => <line key={i} x1={355} x2={735} y1={790 + i * 44} y2={790 + i * 44} stroke="#CFC5AF" strokeWidth={8} strokeLinecap="round" />)}
+        </g>
+        {/* crumbs */}
+        <rect x={850} y={410} width={22} height={18} rx={4} fill={paper} transform="rotate(20 841 309)" />
+        <rect x={888} y={455} width={14} height={12} rx={3} fill={paper} transform="rotate(-15 877 351)" />
+      </g>
+    </svg>
+  </AbsoluteFill>
+);
+export const OnePageBytesIconAmber: React.FC = () => <OnePageBytesIcon bg="#F5B841" accent="#1E1E22" />;
+
 export const BOOK_HIGHLIGHTS = {Habits: HlHabits, Money: HlMoney, Ikigai: HlIkigai, Mind: HlMind, RichDad: HlRichDad};

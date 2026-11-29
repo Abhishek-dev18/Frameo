@@ -1,6 +1,6 @@
 # One Page — channel plan
 
-**Channel:** One Page · handle `@onepage.reels` · tagline: One book. One idea. One minute.
+**Channel:** One Page · handle `@onepagebytes` · tagline: One book. One idea. One minute.
 Hinglish voice, 45–60 s reels, one idea per reel, explained in our own words (never the book's text).
 Every book has its own Lemo-Opuscar style, so the feed shows at a glance which book a reel belongs to.
 Style guides: `github.com/lemomo-ai/lemo-opuscar` → `styles/<slug>/STYLE.md` (follow the grammar; films we make are ours, see its LICENSE).
