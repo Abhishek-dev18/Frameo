@@ -201,4 +201,44 @@ export const OnePageBytesIcon: React.FC<{bg?: string; paper?: string; ink?: stri
 );
 export const OnePageBytesIconAmber: React.FC = () => <OnePageBytesIcon bg="#F5B841" accent="#1E1E22" />;
 
+
+// ---------- One Page Bytes YouTube banner (2560x1440; everything key inside the 1546x423 safe area) ----------
+const MiniHL: React.FC<{C: React.FC; label: string}> = ({C, label}) => {
+  const d = 112, sc = d / 1080;
+  return (
+    <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: 10}}>
+      <div style={{width: d, height: d, borderRadius: "50%", overflow: "hidden", position: "relative", boxShadow: "0 10px 30px rgba(0,0,0,.45)", border: "3px solid rgba(244,238,226,.18)"}}>
+        <div style={{position: "absolute", left: 0, top: -420 * sc, width: 1080, height: 1920, transform: `scale(${sc})`, transformOrigin: "0 0"}}><C /></div>
+      </div>
+      <div style={{fontFamily: "'JetBrains Mono', monospace", fontSize: 18, letterSpacing: "0.12em", color: "#B9AF9C"}}>{label}</div>
+    </div>
+  );
+};
+export const OnePageBytesBanner: React.FC = () => (
+  <AbsoluteFill style={{background: "radial-gradient(1400px 900px at 50% 50%, #2A2520, #14110E 70%)"}}>
+    {/* faint ruled-paper lines across the full banner (visible on TV, harmless on phone) */}
+    <AbsoluteFill style={{backgroundImage: "linear-gradient(rgba(243,233,210,.035) 3px, transparent 3px)", backgroundSize: "100% 72px"}} />
+    {/* safe area 1546x423 centred */}
+    <div style={{position: "absolute", left: (2560 - 1546) / 2, top: (1440 - 423) / 2, width: 1546, height: 423, display: "flex", alignItems: "center", justifyContent: "center", gap: 46}}>
+      <div style={{width: 330, height: 330, flexShrink: 0, position: "relative", overflow: "hidden", borderRadius: 40}}>
+        <div style={{position: "absolute", left: 0, top: 0, width: 1080, height: 1080, transform: `scale(${330 / 1080})`, transformOrigin: "0 0"}}><OnePageBytesIcon bg="transparent" /></div>
+      </div>
+      <div>
+        <div style={{fontFamily: "'Archivo Variable', sans-serif", fontWeight: 900, fontStretch: "72%", fontSize: 118, lineHeight: 0.95, color: "#F4EEE2", whiteSpace: "nowrap"}}>
+          ONE PAGE <span style={{color: "#F5B841"}}>BYTES</span>
+        </div>
+        <div style={{fontFamily: "'Archivo Variable', sans-serif", fontWeight: 700, fontSize: 40, color: "#CFC5AF", marginTop: 10}}>One book. One idea. One minute.</div>
+        <div style={{display: "flex", gap: 26, marginTop: 24}}>
+          <MiniHL C={HlHabits} label="HABITS" />
+          <MiniHL C={HlMoney} label="MONEY" />
+          <MiniHL C={HlIkigai} label="IKIGAI" />
+          <MiniHL C={HlMind} label="MIND" />
+          <MiniHL C={HlRichDad} label="RICH DAD" />
+        </div>
+      </div>
+    </div>
+    <div style={{position: "absolute", left: 0, right: 0, top: (1440 - 423) / 2 + 423 + 40, textAlign: "center", fontFamily: "'JetBrains Mono', monospace", fontSize: 28, letterSpacing: "0.2em", color: "#8E8372"}}>NEW EPISODES DAILY · HINGLISH BOOK EXPLAINERS</div>
+  </AbsoluteFill>
+);
+
 export const BOOK_HIGHLIGHTS = {Habits: HlHabits, Money: HlMoney, Ikigai: HlIkigai, Mind: HlMind, RichDad: HlRichDad};
