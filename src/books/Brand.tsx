@@ -120,4 +120,56 @@ export const HlRichDad: React.FC = () => {
   );
 };
 
+
+// ---------- One Page (English name) icon options ----------
+const IconBg: React.FC<{children: React.ReactNode; bg?: string}> = ({children, bg = "radial-gradient(circle at 50% 40%, #2A2520, #14110E 75%)"}) => (
+  <AbsoluteFill style={{background: bg}}>
+    <svg width={1080} height={1080} viewBox="0 0 1080 1080">
+      <defs><filter id="sh2" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="22" stdDeviation="22" floodColor="#000" floodOpacity="0.5" /></filter></defs>
+      {children}
+    </svg>
+  </AbsoluteFill>
+);
+const SANSB = "'Archivo Variable', sans-serif";
+
+// A: one page with a folded corner, a huge "1", amber marker swipe
+export const OnePageIconA: React.FC = () => (
+  <IconBg>
+    <g filter="url(#sh2)" transform="rotate(-4 540 540)">
+      <path d="M300 170 H700 L800 270 V910 H300 Z" fill="#F4EEE2" />
+      <path d="M700 170 L800 270 H700 Z" fill="#D9CFBA" />
+      <rect x={330} y={640} width={440} height={80} rx={20} fill="#F5B841" />
+      <text x={550} y={600} textAnchor="middle" fontFamily={SANSB} fontWeight={900} fontSize={520} fill="#1E1E22" style={{fontStretch: "70%"} as React.CSSProperties}>1</text>
+      {[0, 1].map((i) => <line key={i} x1={360} x2={740} y1={790 + i * 44} y2={790 + i * 44} stroke="#CFC5AF" strokeWidth={8} strokeLinecap="round" />)}
+    </g>
+  </IconBg>
+);
+
+// B: an open book seen from above; the right page lifts into a "1"-shaped page turn
+export const OnePageIconB: React.FC = () => (
+  <IconBg bg="#F5B841">
+    <g filter="url(#sh2)">
+      <path d="M170 360 Q350 300 540 380 V820 Q350 740 170 800 Z" fill="#F4EEE2" />
+      <path d="M910 360 Q730 300 540 380 V820 Q730 740 910 800 Z" fill="#E8E0CC" />
+      <path d="M540 380 Q640 250 700 160 L720 175 Q680 300 560 820 L540 820 Z" fill="#FFFFFF" />
+      <line x1={540} y1={380} x2={540} y2={820} stroke="#1E1E22" strokeWidth={10} />
+      {[0, 1, 2, 3].map((i) => <path key={i} d={`M230 ${440 + i * 70} Q350 ${410 + i * 70} 480 ${450 + i * 70}`} stroke="#B8AE98" strokeWidth={10} fill="none" strokeLinecap="round" />)}
+    </g>
+  </IconBg>
+);
+
+// C: monogram — a page with "OP" set like a book title + a bookmark ribbon
+export const OnePageIconC: React.FC = () => (
+  <IconBg bg="#1E2A3A">
+    <g filter="url(#sh2)">
+      <rect x={250} y={170} width={580} height={740} rx={26} fill="#F4EEE2" />
+      <path d="M690 170 V370 L740 330 L790 370 V170 Z" fill="#E0573E" />
+      <text x={540} y={620} textAnchor="middle" fontFamily={SANSB} fontWeight={900} fontSize={300} fill="#1E2A3A" style={{fontStretch: "72%"} as React.CSSProperties}>OP</text>
+      <rect x={350} y={690} width={380} height={12} rx={6} fill="#1E2A3A" />
+      <text x={540} y={790} textAnchor="middle" fontFamily={SANSB} fontWeight={700} fontSize={56} letterSpacing="10" fill="#6B6458">ONE PAGE</text>
+    </g>
+  </IconBg>
+);
+export const ONE_PAGE_ICONS = {A: OnePageIconA, B: OnePageIconB, C: OnePageIconC};
+
 export const BOOK_HIGHLIGHTS = {Habits: HlHabits, Money: HlMoney, Ikigai: HlIkigai, Mind: HlMind, RichDad: HlRichDad};

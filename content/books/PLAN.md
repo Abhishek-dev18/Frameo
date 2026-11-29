@@ -1,6 +1,6 @@
-# Ek Panna — channel plan
+# One Page — channel plan
 
-**Channel:** Ek Panna (एक पन्ना) · handle `@ekpanna.reels` · tagline: एक किताब. एक idea. एक minute.
+**Channel:** One Page · handle `@onepage.reels` · tagline: One book. One idea. One minute.
 Hinglish voice, 45–60 s reels, one idea per reel, explained in our own words (never the book's text).
 Every book has its own Lemo-Opuscar style, so the feed shows at a glance which book a reel belongs to.
 Style guides: `github.com/lemomo-ai/lemo-opuscar` → `styles/<slug>/STYLE.md` (follow the grammar; films we make are ours, see its LICENSE).
@@ -24,7 +24,7 @@ When a slot's book finishes, the slot moves to the next book in the **queue** (s
 4. The 7 Habits of Highly Effective People — Stephen Covey — `stick-explainer` — 14 reels
 Write the new book's episode list into this file before its first reel.
 
-Note: Atomic Habits had a pilot (BookBytes01, Remotion motion-graphics look). Slot A starts at EP01 in sketchnote; the pilot is a bonus. Ek Panna reels are built with the Lemo-Opuscar engine (see WORKFLOW.md).
+Note: Atomic Habits had a pilot (BookBytes01, Remotion motion-graphics look). Slot A starts at EP01 in sketchnote; the pilot is a bonus. One Page reels are built with the Lemo-Opuscar engine (see WORKFLOW.md).
 
 ---
 

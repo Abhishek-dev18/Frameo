@@ -1,4 +1,4 @@
-# Ek Panna — progress (one line per finished reel)
+# One Page — progress (one line per finished reel)
 
 | Slot | Book | Last EP done |
 |---|---|---|

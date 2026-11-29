@@ -7,7 +7,7 @@ import {LastBlade, LB_TOTAL} from "./LastBlade";
 import {PixelScriptPromo, PROMO_TOTAL} from "./Promo";
 import {withWatermark} from "./Watermark";
 import {BookBytes01, A1_TOTAL} from "./books/Atomic01";
-import {EkPannaIcon, BOOK_HIGHLIGHTS} from "./books/Brand";
+import {EkPannaIcon, BOOK_HIGHLIGHTS, ONE_PAGE_ICONS} from "./books/Brand";
 import {Screenplay} from "./screenplay/Screenplay";
 import {totalFrames, type ScreenplayProps} from "./screenplay/types";
 import {DEMO_SCREENPLAY} from "./screenplay/demo";
@@ -106,6 +106,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="AccessGranted02" component={Iam02} durationInFrames={IAM02_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="DD-Showcase" component={Showcase} durationInFrames={SHOWCASE_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="BookBytes01" component={BookBytes01} durationInFrames={A1_TOTAL} fps={30} width={1080} height={1920} />
+    {Object.entries(ONE_PAGE_ICONS).map(([k, C]) => <Still key={k} id={`OnePage-Icon-${k}`} component={C} width={1080} height={1080} />)}
     <Still id="EkPanna-Icon" component={EkPannaIcon} width={1080} height={1080} />
     {Object.entries(BOOK_HIGHLIGHTS).map(([k, C]) => <Still key={k} id={`EkPanna-HL-${k}`} component={C} width={1080} height={1920} />)}
     <Composition id="DD-LeakTest" component={LeakTest} durationInFrames={30} fps={30} width={1080} height={1920} />
