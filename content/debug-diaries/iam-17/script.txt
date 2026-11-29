@@ -1,0 +1,11 @@
+पिछले quiz का answer — A! HttpOnly flag JavaScript को cookie पढ़ने से रोकता है. आज — अगर session ही चोरी हो जाए? Session hijacking और session fixation.
+---
+Session hijacking मतलब, attacker आपका valid session ID चुरा लेता है, जैसे XSS से या खुले Wi-Fi पर. फिर बिना password के, वो आप बनकर अंदर.
+---
+Office lobby सोचो. Priya का visitor pass किसी ने उठा लिया. Guard सिर्फ pass देखता है, चेहरा नहीं. तो doors उसके लिए भी खुल जाते हैं.
+---
+Session fixation उल्टा है. Attacker पहले से एक pass Priya को थमा देता है. Priya login करती है, guard वही pass activate कर देता है, और attacker के पास उसकी copy है.
+---
+Fix — login होते ही server नया session ID बनाए, पुराना मिटाए. साथ में HTTPS, HttpOnly cookie, छोटा timeout, और logout पर session server से खत्म.
+---
+Clearance check! Session fixation सबसे सीधा कैसे रुकता है — A, login पर नया session ID, या B, लंबा password? Answer next reel में. Follow करो Debug Diaries.
