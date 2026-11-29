@@ -1,0 +1,12 @@
+# Ek Panna — progress (one line per finished reel)
+
+| Slot | Book | Last EP done |
+|---|---|---|
+| A | Atomic Habits (sketchnote) | 0 |
+| B | The Psychology of Money (risograph) | 0 |
+| C | Ikigai (ink-wash) | 0 |
+| D | Thinking, Fast and Slow (chalkboard) | 0 |
+| E | Rich Dad Poor Dad (midcentury-toon) | 0 |
+
+## Log
+- 2026-11-29 · pilot · Atomic Habits "1% better" (BookBytes01, motion-graphics look — bonus, not part of the sketchnote series)
