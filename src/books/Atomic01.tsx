@@ -1,6 +1,6 @@
 // Book Bytes · EP 01 — Atomic Habits (James Clear): the "1% better every day" idea, explained in our own words.
 // Math (verified in Python): 1.01^365 = 37.78, 0.99^365 = 0.0255 ≈ 0.03. Book shown as a generic slab, not the real cover.
-// Voice: Sarvam (shubh_enhi_ads, bulbul:v4-flash), content/books/atomic-01/. Timing is driven by CUTS: every animation
+// Voice: Sarvam (shubh_enhi_ads, bulbul:v4-flash), content/books/pilot-atomic/. Timing is driven by CUTS: every animation
 // inside a scene is placed at a fraction of that scene's length, so new voice timings only need new CUTS.
 import React from "react";
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig, spring, Easing} from "remotion";

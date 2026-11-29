@@ -18,3 +18,12 @@ lemo/*/*.wav
 lemo/*/render.log
 content/debug-diaries/*/cues.txt
 life-in-weeks/assets/
+
+# One Page (books) render outputs
+lemo/books/*/out/
+lemo/books/*/stills/
+lemo/books/*/events.json
+lemo/books/*/*.wav
+lemo/books/*/render.log
+content/books/*/voice.wav
+content/books/*/cues.txt
