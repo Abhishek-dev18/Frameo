@@ -1,0 +1,11 @@
+पिछले quiz का answer — A! Login पर नया session ID, session fixation को सीधा रोकता है. आज — कोई हज़ार बार password guess करे तो? Account lockout और rate limiting.
+---
+Account lockout मतलब, कुछ गलत attempts के बाद account थोड़ी देर के लिए lock. Rate limiting मतलब, एक तय समय में कितनी requests आ सकती हैं, उसकी limit.
+---
+Office lobby सोचो. कोई gate पर बार-बार गलत badge लगा रहा है. तीन गलतियों के बाद guard gate lock कर देता है, और हर बार wait थोड़ा लंबा.
+---
+पर ध्यान रहे — attacker जानबूझकर गलत password डालकर Priya को ही lock out कर सकता है. ये denial of service है. इसलिए permanent lock नहीं, बढ़ता हुआ delay बेहतर.
+---
+Real apps में server ज़्यादा requests पर HTTP four twenty-nine, Too Many Requests लौटाता है. Limit account पर भी, IP पर भी, ताकि password spraying भी पकड़ में आए.
+---
+Clearance check! Attacker एक ही password हज़ारों अलग accounts पर try करे, तो क्या पकड़ेगा — A, per-account lockout, या B, IP और global rate limiting? Answer next reel में. Follow करो Debug Diaries.
