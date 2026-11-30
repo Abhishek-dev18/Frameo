@@ -1,0 +1,553 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>One Page · Rich Dad Poor Dad</title>
+<style>
+@font-face{font-family:Oleo;src:url(fonts/OleoScript-Bold.ttf) format('truetype');font-weight:700}
+@font-face{font-family:Slab;src:url(fonts/AlfaSlabOne-Regular.ttf) format('truetype')}
+@font-face{font-family:Jost;src:url(fonts/Jost.ttf) format('truetype');font-weight:100 900}
+@font-face{font-family:InterX;src:url(fonts/Inter.ttf) format('truetype');font-weight:100 900}
+html,body{margin:0;background:#F4EAD5;overflow:hidden}canvas{display:block}
+</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// One Page · slot E kit (Rich Dad Poor Dad). Engine: Lemo-Opuscar midcentury-toon toon.js (MIT), inlined unchanged
+// (exports removed); kit rig below it is ours. The episode lives in film.js (window.FILM = {ep, dur, ev, subs, followAt, money, draw}).
+// Mid-century Cartoon engine (1950s limited animation, UPA / educational-film lineage).
+// The look in four rules:
+//   1. colour and line are two separate "cels": every fill is printed a few px off its ink line,
+//      and the offset re-jitters on twos (12 fps) so the picture breathes like a hand-registered cel;
+//   2. flat colour with a light dry-brush / print tooth, no gradients inside a shape;
+//   3. thin ink line with pressure and deliberate breaks (the line never fully closes);
+//   4. backgrounds are abstract colour planes, starbursts and atomic sparkles, never a full room.
+// Every function takes plain coordinates in the current ctx transform.
+
+const PAL = {
+  paper: '#F4EAD5', paperD: '#E6D8BC', paperDD: '#D4C29F',
+  ink: '#2B2420', inkSoft: '#4A3F38',
+  coral: '#E4613F', coralD: '#B8452B', coralL: '#F0917A',
+  mustard: '#E8B43A', mustardD: '#C08A1E', mustardL: '#F3D37F',
+  teal: '#3FA7A0', tealD: '#257A74', tealDD: '#1B5753', tealL: '#8ACFC6',
+  blue: '#7F9CC0', blueD: '#5B789E', blueL: '#B5C8DE',
+  pink: '#F0B4A8', pinkD: '#D98F82',
+  avocado: '#A7AE5B', avocadoD: '#7E8538', avocadoL: '#CBD08E',
+  plum: '#6E4A6B', brown: '#7B4B2E', brownL: '#A8704A', kraft: '#C9955D', kraftD: '#A2713F', kraftL: '#DDB47F',
+  skin: '#F2C7A0', skinD: '#DDA37C', hair: '#3A2621', white: '#FBF6EA', chrome: '#C9CFCB', chromeD: '#8E9894',
+};
+
+// ---------- deterministic randomness ----------
+function rng(seed) { let s = seed | 0 || 1; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = (x, y = 0, z = 0) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+function noise(seed = 0) {
+  const g = (ix, iy) => hash(ix, iy, seed);
+  const n = (x, y = 0) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (g(ix, iy) * (1 - u) + g(ix + 1, iy) * u) * (1 - v) + (g(ix, iy + 1) * (1 - u) + g(ix + 1, iy + 1) * u) * v; };
+  n.fbm = (x, y, o = 4) => { let a = 0, w = 0.5, f = 1, s = 0; for (let i = 0; i < o; i++) { a += w * n(x * f, y * f); s += w; w *= 0.5; f *= 2; } return a / s; };
+  return n;
+}
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const ss = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const eo = t => 1 - Math.pow(1 - clamp(t), 3);
+const eio = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const back = (t, s = 1.7) => { t = clamp(t) - 1; return 1 + t * t * ((s + 1) * t + s); };
+const TAU = Math.PI * 2;
+// limited animation: hold every drawing for two frames (12 fps)
+const twos = (t, fps = 12) => Math.floor(t * fps + 1e-6) / fps;
+
+// ---------- the register (colour cel vs ink cel) ----------
+// base offset of the colour cel in px; jitter re-rolls on twos.
+const REG = { dx: 6, dy: 4, jit: 1.6, on: true };
+let CLOCK = 0;
+function setClock(t) { CLOCK = t; }
+function reg(seed = 0, k = 1) {
+  if (!REG.on) return [0, 0];
+  const f = Math.floor(CLOCK * 12 + 1e-6);
+  return [(REG.dx + (hash(f, seed, 1) - 0.5) * 2 * REG.jit) * k, (REG.dy + (hash(f, seed, 2) - 0.5) * 2 * REG.jit) * k];
+}
+
+// ---------- geometry ----------
+function spline(pts, closed = true, n = 8) {
+  const out = [], N = pts.length, get = i => closed ? pts[(i + N) % N] : pts[Math.max(0, Math.min(N - 1, i))];
+  const segs = closed ? N : N - 1;
+  for (let i = 0; i < segs; i++) {
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+    }
+  }
+  if (!closed) out.push(pts[N - 1]);
+  return out;
+}
+const ellipse = (cx, cy, rx, ry, n = 48, a0 = 0, a1 = TAU, rot = 0) => {
+  const out = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, x = Math.cos(a) * rx, y = Math.sin(a) * ry; out.push([cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]); }
+  return out;
+};
+const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+function rrect(x, y, w, h, r, n = 5) {
+  r = Math.min(r, w / 2, h / 2); const out = [];
+  const c = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of c) for (let i = 0; i <= n; i++) { const a = a0 + Math.PI / 2 * i / n; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return out;
+}
+const move = (pts, dx, dy) => pts.map(([x, y]) => [x + dx, y + dy]);
+const xform = (pts, ox, oy, a = 0, s = 1, sy = s) => { const c = Math.cos(a), si = Math.sin(a); return pts.map(([x, y]) => [ox + c * x * s - si * y * sy, oy + si * x * s + c * y * sy]); };
+function path(ctx, pts, closed = true) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); if (closed) ctx.closePath(); }
+function bbox(pts) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; }
+function plen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
+// first fraction u (0..1) of an open polyline, by length
+function subpath(pts, u) {
+  if (u >= 1) return pts; if (u <= 0) return [pts[0]];
+  const L = plen(pts) * u, out = [pts[0]]; let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (acc + d >= L) { const k = (L - acc) / (d || 1); out.push([lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]); break; }
+    acc += d; out.push(pts[i]);
+  }
+  return out;
+}
+function pointAt(pts, u) { const s = subpath(pts, u); const a = s[s.length - 1], b = s[Math.max(0, s.length - 2)]; return { x: a[0], y: a[1], a: Math.atan2(a[1] - b[1], a[0] - b[0]) }; }
+
+// ---------- textures (built once, seeded) ----------
+let TEX = null;
+function mkc(S) { const c = new OffscreenCanvas(S, S); return [c, c.getContext('2d')]; }
+function textures() {
+  if (TEX) return TEX;
+  const R = rng(4848), N = noise(48), S = 512;
+  // dry-brush tooth: short horizontal-ish flecks (the paint dragged across a cel)
+  const [dk, g1] = mkc(S);
+  for (let i = 0; i < 3600; i++) {
+    const x = R() * S, y = R() * S, l = 2 + R() * 9, a = (R() - 0.5) * 0.35;
+    g1.strokeStyle = `rgba(40,25,15,${0.05 + R() * 0.16})`; g1.lineWidth = 0.6 + R() * 1.6;
+    g1.beginPath(); g1.moveTo(x, y); g1.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g1.stroke();
+  }
+  // print holes: paper showing through thin ink
+  const [lt, g2] = mkc(S);
+  for (let i = 0; i < 2600; i++) {
+    const x = R() * S, y = R() * S, r = 0.4 + R() * 1.3 * (N.fbm(x / 50, y / 50) + 0.2);
+    g2.fillStyle = `rgba(255,250,236,${0.1 + R() * 0.32})`; g2.beginPath(); g2.ellipse(x, y, r * 1.6, r, 0.1, 0, TAU); g2.fill();
+  }
+  // paper: soft mottling + fibres
+  const [pf, g3] = mkc(S);
+  const img = g3.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const v = (N.fbm(x / 26, y / 26, 3) - 0.5) * 46 + (hash(x, y, 7) - 0.5) * 26, i = (y * S + x) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = 128 + v; img.data[i + 3] = 255;
+  }
+  g3.putImageData(img, 0, 0);
+  for (let i = 0; i < 220; i++) {
+    const x = R() * S, y = R() * S, a = R() * TAU, l = 6 + R() * 16;
+    g3.strokeStyle = R() < 0.5 ? 'rgba(90,80,60,0.3)' : 'rgba(255,255,245,0.4)'; g3.lineWidth = 0.7;
+    g3.beginPath(); g3.moveTo(x, y); g3.quadraticCurveTo(x + Math.cos(a + 0.4) * l * 0.5, y + Math.sin(a + 0.4) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g3.stroke();
+  }
+  TEX = { dk, lt, pf };
+  return TEX;
+}
+const patCache = new WeakMap();
+function pat(ctx, name) {
+  let m = patCache.get(ctx); if (!m) { m = {}; patCache.set(ctx, m); }
+  if (!m[name]) m[name] = ctx.createPattern(textures()[name], 'repeat');
+  return m[name];
+}
+// tooth inside the current shape; k 0..1
+function grainIn(ctx, pts, k = 0.35) {
+  if (k <= 0) return;
+  const [x0, y0, x1, y1] = bbox(pts);
+  ctx.save(); path(ctx, pts); ctx.clip();
+  ctx.globalAlpha *= 0.6 * k; ctx.fillStyle = pat(ctx, 'dk'); ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4);
+  ctx.globalAlpha /= 0.6; ctx.globalAlpha *= 0.9; ctx.fillStyle = pat(ctx, 'lt'); ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4);
+  ctx.restore();
+}
+
+// ---------- ink line: a pressure ribbon with breaks ----------
+function ink(ctx, pts, w, o = {}) {
+  const { color = PAL.ink, closed = false, wob = 0.4, seed = 1, breaks = 0, taper = true, alpha = 1, upto = 1 } = o;
+  let P = closed ? [...pts, pts[0], pts[1] || pts[0]] : pts;
+  if (upto < 1) P = subpath(P, upto);
+  if (P.length < 2 || w <= 0) return;
+  const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const total = L[L.length - 1]; if (total <= 0.5) return;
+  const step = Math.max(1.5, Math.min(w * 0.7, total / 600)), n = Math.max(2, Math.ceil(total / step));
+  const S = []; let j = 0;
+  for (let i = 0; i <= n; i++) {
+    const d = total * i / n; while (j < L.length - 2 && L[j + 1] < d) j++;
+    const u = (d - L[j]) / Math.max(1e-6, L[j + 1] - L[j]); S.push([P[j][0] + (P[j + 1][0] - P[j][0]) * u, P[j][1] + (P[j + 1][1] - P[j][1]) * u, d]);
+  }
+  const N = noise(seed * 13 + 5);
+  const wid = d => {
+    let k = 1 + wob * (N(d / (w * 16), 0.5) - 0.5) * 2;
+    if (taper && !closed) { const e = Math.min(d, total - d) / (w * 4); k *= Math.min(1, 0.3 + e * 0.7); }
+    return Math.max(0.08, k) * w * 0.5;
+  };
+  const runs = []; let cur = [];
+  for (let i = 0; i < S.length; i++) {
+    const gap = breaks > 0 && N(S[i][2] / (w * 11), 7.3) < breaks * 0.5;
+    if (gap) { if (cur.length > 1) runs.push(cur); cur = []; } else cur.push(S[i]);
+  }
+  if (cur.length > 1) runs.push(cur);
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
+  for (const run of runs) {
+    const left = [], right = [];
+    for (let i = 0; i < run.length; i++) {
+      const a = run[Math.max(0, i - 1)], b = run[Math.min(run.length - 1, i + 1)];
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      const r = wid(run[i][2]); left.push([run[i][0] + nx * r, run[i][1] + ny * r]); right.push([run[i][0] - nx * r, run[i][1] - ny * r]);
+    }
+    ctx.beginPath(); left.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.closePath(); ctx.fill();
+    // round caps
+    const r0 = wid(run[0][2]), r1 = wid(run[run.length - 1][2]);
+    ctx.beginPath(); ctx.arc(run[0][0], run[0][1], r0, 0, TAU); ctx.arc(run[run.length - 1][0], run[run.length - 1][1], r1, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- the core call: a shape in this style ----------
+// o.fill       colour (null = line only)
+// o.line       ink width (0 = none)       o.lineColor  default ink
+// o.off        [dx,dy] override of the register offset; o.reg = seed for the jitter; o.regK scale
+// o.grain      tooth 0..1                  o.breaks     gaps in the line 0..1
+// o.shade      [{pts,color,alpha}] flat shade planes clipped to the fill
+function shape(ctx, pts, o = {}) {
+  const { fill = null, line = 0, lineColor = PAL.ink, grain = 0.35, breaks = 0.18, seed = 1, wob = 0.4, regK = 1, alpha = 1 } = o;
+  const off = o.off || reg(o.reg ?? seed, regK);
+  ctx.save(); ctx.globalAlpha *= alpha;
+  if (fill) {
+    const P = move(pts, off[0], off[1]);
+    ctx.save(); path(ctx, P); ctx.fillStyle = fill; ctx.fill();
+    if (o.shade) { ctx.clip(); for (const s of [].concat(o.shade)) { path(ctx, move(s.pts, off[0], off[1])); ctx.fillStyle = s.color; ctx.globalAlpha = alpha * (s.alpha ?? 1); ctx.fill(); ctx.globalAlpha = alpha; } }
+    ctx.restore();
+    grainIn(ctx, P, grain);
+  }
+  if (line > 0) ink(ctx, pts, line, { closed: true, color: lineColor, breaks, seed, wob });
+  ctx.restore();
+}
+// a flat plane with no line at all (backgrounds)
+function plane(ctx, pts, fill, o = {}) { shape(ctx, pts, { fill, line: 0, grain: o.grain ?? 0.25, off: o.off || [0, 0], alpha: o.alpha ?? 1 }); }
+
+// ---------- mid-century ornaments ----------
+// starburst: n points, inner ratio, rotation. Used behind reveals and as the "clean!" sparkle.
+function starPts(cx, cy, r, n = 8, inner = 0.42, rot = 0, sq = 1) {
+  const out = [];
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n - Math.PI / 2, rr = i % 2 ? r * inner : r; out.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * sq]); }
+  return out;
+}
+function star(ctx, cx, cy, r, o = {}) {
+  const { n = 8, inner = 0.42, rot = 0, fill = PAL.white, line = 0, seed = 7 } = o;
+  shape(ctx, starPts(cx, cy, r, n, inner, rot), { fill, line, seed, grain: o.grain ?? 0.2, off: o.off, breaks: 0.3, alpha: o.alpha ?? 1 });
+}
+// the four-point atomic sparkle (thin concave star)
+function sparkle(ctx, cx, cy, r, o = {}) {
+  const { rot = 0, fill = PAL.white, alpha = 1 } = o;
+  const pts = [];
+  for (let i = 0; i < 4; i++) {
+    const a = rot + i * Math.PI / 2 - Math.PI / 2, b = a + Math.PI / 4;
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    pts.push([cx + Math.cos(b) * r * 0.14, cy + Math.sin(b) * r * 0.14]);
+  }
+  ctx.save(); ctx.globalAlpha *= alpha; path(ctx, pts); ctx.fillStyle = fill; ctx.fill(); ctx.restore();
+}
+// sunburst rays: alternating wedges from a centre (the 1950s advertising "glory")
+function rays(ctx, cx, cy, n, r, fill, o = {}) {
+  const { rot = 0, k = 1, alpha = 1, r0 = 0 } = o;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = fill; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a0 = rot + i * TAU / n, a1 = a0 + TAU / n * 0.5 * k;
+    ctx.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0); ctx.lineTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r);
+    ctx.lineTo(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r); ctx.lineTo(cx + Math.cos(a1) * r0, cy + Math.sin(a1) * r0); ctx.closePath();
+  }
+  ctx.fill(); ctx.restore();
+}
+// "atom": three elliptical orbits + nucleus (line-only ornament)
+function atom(ctx, cx, cy, r, o = {}) {
+  const { color = PAL.ink, w = 3, rot = 0, nucleus = PAL.coral } = o;
+  for (let i = 0; i < 3; i++) ink(ctx, ellipse(cx, cy, r, r * 0.34, 40, 0, TAU, rot + i * Math.PI / 3), w, { closed: true, color, breaks: 0.25, seed: 30 + i });
+  shape(ctx, ellipse(cx, cy, r * 0.16, r * 0.16, 16), { fill: nucleus, line: 0, grain: 0 });
+}
+// boomerang / kidney outlines (furniture and background motifs)
+const boomerang = (cx, cy, s, rot = 0) => xform(spline([[-1, -0.25], [-0.2, -0.05], [0.15, -0.55], [0.95, -0.2], [0.35, 0.1], [0.1, 0.45], [-0.85, 0.35]], true, 10), cx, cy, rot, s);
+const kidney = (cx, cy, s, rot = 0) => xform(spline([[-1, -0.1], [-0.6, -0.55], [0.1, -0.45], [0.35, -0.15], [0.8, -0.45], [1.05, 0.05], [0.6, 0.5], [-0.4, 0.5]], true, 10), cx, cy, rot, s);
+// a fat dotted/dashed line (the diagram arrow shaft, the cleaning path)
+function dashed(ctx, pts, w, dash, gap, phase = 0, color = PAL.ink, upto = 1) {
+  const P = upto < 1 ? subpath(pts, upto) : pts, L = plen(P); if (L < 1) return;
+  const period = dash + gap; let d = -((phase % period) + period) % period;
+  while (d < L) { const a = Math.max(0, d), b = Math.min(L, d + dash); if (b > a) { const s0 = subpath(P, a / L), s1 = subpath(P, b / L); ink(ctx, [s0[s0.length - 1], ...s1.slice(s0.length)], w, { color, taper: false, wob: 0.15, seed: Math.floor(d) }); } d += period; }
+}
+
+// ---------- the moving manual arrow ----------
+// A 1950s instruction-sheet arrow: curved ink shaft that draws itself on, a fat solid head, and a
+// bounce on the beat. from/to in px; bend = sideways bow as a fraction of the length.
+//   u    0..1 draw-on progress      bob  0..1 bounce phase (use beat phase)
+function arrow(ctx, from, to, o = {}) {
+  const { u = 1, bob = 0, bend = 0.25, w = 7, color = PAL.ink, fill = PAL.coral, head = 34, dashedShaft = false, seed = 11 } = o;
+  const [x0, y0] = from, [x1, y1] = to, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L, mx = (x0 + x1) / 2 + nx * L * bend, my = (y0 + y1) / 2 + ny * L * bend;
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; pts.push([a * x0 + b * mx + c * x1, a * y0 + b * my + c * y1]); }
+  const k = 1 - Math.abs(Math.sin(bob * Math.PI)) * 0.18; // bob pulls the head back along the shaft
+  const shaft = subpath(pts, u * k);
+  const tip = shaft[shaft.length - 1], pre = subpath(pts, Math.max(0, u * k - 0.06)), p2 = pre[pre.length - 1];
+  const ang = Math.atan2(tip[1] - p2[1], tip[0] - p2[0]);
+  if (dashedShaft) dashed(ctx, subpath(shaft, 0.92), w, w * 2.4, w * 1.6, 0, color); else ink(ctx, subpath(shaft, 0.94), w, { color, seed, taper: true });
+  if (u > 0.15) {
+    const hs = head * ss(seg(u, 0.15, 0.5));
+    const H = xform([[0, 0], [-hs * 1.1, -hs * 0.62], [-hs * 0.78, 0], [-hs * 1.1, hs * 0.62]], tip[0] + Math.cos(ang) * hs * 0.25, tip[1] + Math.sin(ang) * hs * 0.25, ang);
+    shape(ctx, H, { fill, line: 3.5, seed: seed + 1, grain: 0.15, breaks: 0 });
+  }
+}
+
+// ---------- lettering ----------
+// Two-plate type: a colour plate printed off-register under an ink (or cream) plate.
+function text(ctx, str, x, y, o = {}) {
+  const { font = '64px Jost', fill = PAL.ink, plate = null, align = 'left', base = 'alphabetic', track = 0, alpha = 1, seed = 3, rot = 0, maxW = 0 } = o;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.font = font; ctx.textAlign = align; ctx.textBaseline = base;
+  if (track) ctx.letterSpacing = track + 'px';
+  ctx.translate(x, y); ctx.rotate(rot);
+  if (maxW) { const w = ctx.measureText(str).width; if (w > maxW) ctx.scale(maxW / w, 1); }
+  if (plate) { const [ox, oy] = o.off || reg(seed, 0.8); ctx.fillStyle = plate; ctx.fillText(str, ox, oy); }
+  ctx.fillStyle = fill; ctx.fillText(str, 0, 0);
+  ctx.restore();
+}
+function measure(ctx, str, font, track = 0) { ctx.save(); ctx.font = font; if (track) ctx.letterSpacing = track + 'px'; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+// word-wrap into lines no wider than maxW; shrinks the font (down to minPx) before wrapping past maxLines
+function fit(ctx, str, fam, px, maxW, maxLines = 2, minPx = px * 0.6) {
+  for (let p = px; p >= minPx; p -= 2) {
+    const font = fam.replace('{px}', p), words = String(str).split(/\s+/), lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (measure(ctx, t, font) <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }
+    if (cur) lines.push(cur);
+    if (lines.length <= maxLines && lines.every(l => measure(ctx, l, font) <= maxW)) return { font, px: p, lines };
+  }
+  const font = fam.replace('{px}', minPx); return { font, px: minPx, lines: [String(str)] };
+}
+
+// ---------- finishing ----------
+function paperFinish(ctx, W, H, k = 1) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.26 * k; ctx.fillStyle = pat(ctx, 'pf'); ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.14 * k;
+  const g = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.45, W / 2, H * 0.5, H * 1.05); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(110,80,50,1)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+// ================= One Page · Rich Dad Poor Dad kit rig (portrait 1080x1920) =================
+// Our own figures and layout on the Lemo-Opuscar midcentury-toon engine above. Same in every episode.
+const W = 1080, H = 1920;
+const K = {                          // slot E colours (LOOK.md)
+  paper: '#F4EAD5', paperD: '#E6D8BC', ink: '#2B2420',
+  teal: '#2E7D74', tealL: '#8ACFC6', tealD: '#1F5A53',      // accent: "you" / the idea / stars
+  mustard: '#E8B43A', mustardD: '#C08A1E', mustardL: '#F3D37F', // Poor Dad
+  coral: '#E4613F', coralD: '#B8452B', coralL: '#F0917A',      // Rich Dad
+  blue: '#B5C8DE', blueD: '#7F9CC0', oat: '#EADBC0', olive: '#CBD08E', pink: '#F0B4A8', plum: '#6E4A6B',
+  skin: '#F2C7A0', skinD: '#DDA37C', hair: '#3A2621', white: '#FBF6EA',
+};
+const SANS = "Jost, InterX", SLAB = "Slab", SCRIPT = "Oleo";
+let TXT = null;
+function noteText(id, str, x0, y0, x1, y1) { if (TXT) TXT.push({ id, text: str, x0, y0, x1, y1 }); }
+
+// ---- scene ground: one colour plane, a floor band, a broken horizon line
+function room(c, wall, floor, hy = 1440) {
+  plane(c, rect(0, 0, W, hy), wall); plane(c, rect(0, hy, W, H - hy), floor);
+  ink(c, [[40, hy], [380, hy]], 4, { seed: 91, breaks: .2 }); ink(c, [[440, hy], [760, hy]], 4, { seed: 92, breaks: .2 }); ink(c, [[820, hy], [1040, hy]], 4, { seed: 93 });
+}
+// colour-block split (left vs right)
+function split(c, colL, colR, u = 1, hy = 1440, floorL, floorR) {
+  const x = W / 2;
+  plane(c, rect(0, 0, x, hy), colL); plane(c, rect(x, 0, W - x, hy), colR);
+  plane(c, rect(0, hy, x, H - hy), floorL || K.paperD); plane(c, rect(x, hy, W - x, H - hy), floorR || K.paperD);
+  ink(c, [[x, 200], [x, 200 + (hy - 200) * u]], 5, { seed: 95, breaks: .15 });
+  ink(c, [[30, hy], [1050, hy]], 4, { seed: 96, breaks: .2 });
+}
+
+// ---- a geometric dad. o: {x, y (feet), s, coat, coatD, tie, glasses, hat, bow, armF:{a1,a2}, handF, armB, handB, mouth 0..1, blink, look, prop}
+function person(c, o) {
+  const s = o.s || 1, X = o.x, Y = o.y, sd = o.seed || 10;
+  const P = (pts) => xform(pts, X, Y, 0, s);
+  // legs + shoes
+  shape(c, P(rect(-62, -250, 46, 250)), { fill: o.pants || K.ink, line: 4, seed: sd + 1, grain: .2 });
+  shape(c, P(rect(16, -250, 46, 250)), { fill: o.pants || K.ink, line: 4, seed: sd + 2, grain: .2 });
+  shape(c, P(rrect(-90, -18, 80, 26, 12)), { fill: K.ink, line: 3, seed: sd + 3 });
+  shape(c, P(rrect(10, -18, 80, 26, 12)), { fill: K.ink, line: 3, seed: sd + 4 });
+  // back arm
+  arm(c, o, 'B', s, sd + 40);
+  // torso: a trapezoid coat
+  const torso = spline([[-88, -470], [88, -470], [104, -360], [96, -230], [-96, -230], [-104, -360]], true, 4);
+  shape(c, P(torso), { fill: o.coat, line: 4.5, seed: sd + 5, shade: [{ pts: P(rect(30, -470, 80, 240)), color: o.coatD, alpha: .55 }] });
+  // shirt V + tie / bow
+  shape(c, P([[-34, -470], [34, -470], [0, -380]]), { fill: K.white, line: 3, seed: sd + 6, grain: .1 });
+  if (o.tie) shape(c, P([[-10, -458], [10, -458], [16, -350], [0, -320], [-16, -350]]), { fill: o.tie, line: 3, seed: sd + 7 });
+  if (o.bow) { shape(c, P([[0, -455], [-34, -475], [-34, -435]]), { fill: o.bow, line: 3, seed: sd + 8 }); shape(c, P([[0, -455], [34, -475], [34, -435]]), { fill: o.bow, line: 3, seed: sd + 9 }); }
+  // neck + head (egg, nose part of the outline)
+  shape(c, P(rect(-16, -500, 32, 36)), { fill: K.skin, line: 3, seed: sd + 10, grain: .1 });
+  const hx = 0, hy = -590;
+  const head = spline([[hx - 60, hy - 30], [hx - 20, hy - 80], [hx + 44, hy - 74], [hx + 66, hy - 20], [hx + 84, hy + 10], [hx + 62, hy + 24], [hx + 52, hy + 70], [hx - 10, hy + 92], [hx - 58, hy + 54]], true, 8);
+  shape(c, P(head), { fill: K.skin, line: 4, seed: sd + 11, grain: .15, shade: [{ pts: P(rect(hx - 70, hy - 90, 30, 200)), color: K.skinD, alpha: .5 }] });
+  // hair cap
+  const hair = o.bald ? [[hx - 62, hy - 22], [hx - 40, hy - 62], [hx - 30, hy - 30]]
+    : [[hx - 64, hy - 10], [hx - 56, hy - 66], [hx - 4, hy - 92], [hx + 50, hy - 74], [hx + 58, hy - 44], [hx + 6, hy - 52], [hx - 34, hy - 26]];
+  shape(c, P(spline(hair, true, 6)), { fill: o.hair || K.hair, line: 3, seed: sd + 12, grain: .2 });
+  if (o.hat) { shape(c, P(rrect(hx - 80, hy - 86, 160, 18, 8)), { fill: o.hat, line: 3.5, seed: sd + 13 }); shape(c, P(rrect(hx - 52, hy - 150, 104, 70, 14)), { fill: o.hat, line: 3.5, seed: sd + 14, shade: [{ pts: P(rect(hx - 52, hy - 104, 104, 16)), color: K.ink, alpha: .8 }] }); }
+  // eye(s), brows, mouth
+  const lk = o.look || [0, 0], ex = hx + 26 + lk[0] * 6, ey = hy - 10 + lk[1] * 4;
+  if ((o.blink || 0) > .5) ink(c, P([[ex - 9, ey], [ex + 9, ey]]), 3.5, { seed: sd + 15, taper: false });
+  else shape(c, P(ellipse(ex, ey, 7, 9, 12)), { fill: K.ink, line: 0, grain: 0, off: [0, 0] });
+  ink(c, P([[ex - 14, ey - 22 - (o.brow || 0) * 8], [ex + 14, ey - 26 - (o.brow || 0) * 8]]), 4, { seed: sd + 16 });
+  if (o.glasses) { ink(c, P(ellipse(ex, ey, 20, 18, 20)), 3.5, { closed: true, seed: sd + 17, breaks: .1 }); ink(c, P([[ex - 20, ey], [hx - 30, ey - 4]]), 3, { seed: sd + 18 }); }
+  const m = o.mouth || 0, mx = hx + 40, my = hy + 44;
+  if (m > .15) shape(c, P(ellipse(mx, my, 12, 4 + m * 10, 14)), { fill: K.coralD, line: 3, seed: sd + 19, grain: 0 });
+  else ink(c, P([[mx - 16, my - 2], [mx, my + 4 + (o.smile ?? 1) * 3], [mx + 12, my - 4]]), 3.5, { seed: sd + 19 });
+  // front arm on top
+  arm(c, o, 'F', s, sd + 50);
+}
+function arm(c, o, which, s, sd) {
+  const X = o.x, Y = o.y, sh = which === 'F' ? [70, -450] : [-70, -450];
+  const rest = which === 'F' ? { a1: 1.42, a2: 1.5 } : { a1: 1.72, a2: 1.64 };
+  const a = o[which === 'F' ? 'armF' : 'armB'] || rest, UA = 108, FA = 98;
+  const el = [sh[0] + Math.cos(a.a1) * UA, sh[1] + Math.sin(a.a1) * UA], ha = [el[0] + Math.cos(a.a2) * FA, el[1] + Math.sin(a.a2) * FA];
+  const P = xform(spline([sh, el, ha], false, 6), X, Y, 0, s);
+  ink(c, P, 30 * s, { seed: sd, taper: false, wob: .06 });
+  const r = reg(sd, 1); ink(c, move(P, r[0] * .5, r[1] * .5), 20 * s, { seed: sd + 1, taper: false, wob: .05, color: o.coat });
+  const hp = xform([ha], X, Y, 0, s)[0];
+  const kind = o[which === 'F' ? 'handF' : 'handB'] || 'open';
+  if (o.prop && o.prop.hand === which) o.prop.draw(c, hp[0], hp[1]);
+  drawHandK(c, hp[0], hp[1], a.a2, kind, which === 'F' ? 1 : -1, 1.25 * s);
+}
+function drawHandK(ctx, x, y, a, kind = 'open', side = 1, k = 1) {
+  const parts = [], seps = [];
+  const E = (cx, cy, rx, ry, rot = 0) => parts.push(ellipse(cx, cy, rx, ry, 18, 0, TAU, rot));
+  E(12, 0, 15, 13.5);
+  if (kind === 'open') { [-0.62, 0, 0.62].forEach(r => E(12 + Math.cos(r) * 25, Math.sin(r) * 25, 12, 5, r)); E(4, -15 * side, 10, 5, -1.35 * side); }
+  else if (kind === 'point') { E(38, -5 * side, 19, 4.8); E(25, 5 * side, 7, 6); E(20, 11 * side, 6, 5.5); E(8, -14 * side, 8.5, 5, -1.0 * side); }
+  else { E(26, -8, 6.5, 6.5); E(28, 1, 6.5, 6.5); E(25, 10, 6, 6); E(12, -14 * side, 9, 5.5, -0.4 * side); seps.push([[22, -3.5], [30, -3.5]], [[22, 5.5], [29, 5.5]]); }
+  const P = parts.map(p => xform(p, x, y, a, k));
+  ctx.save(); ctx.strokeStyle = K.ink; ctx.lineWidth = 6 * k; ctx.lineJoin = 'round';
+  for (const p of P) { path(ctx, p); ctx.stroke(); }
+  const o = reg(77, .6); ctx.fillStyle = K.white;   // white cartoon gloves
+  for (const p of P) { path(ctx, move(p, o[0] * .5, o[1] * .5)); ctx.fill(); }
+  ctx.lineWidth = 2.4 * k; ctx.lineCap = 'round';
+  for (const s2 of seps) { const q = xform(s2, x, y, a, k); ctx.beginPath(); ctx.moveTo(...q[0]); ctx.lineTo(...q[1]); ctx.stroke(); }
+  ctx.restore();
+}
+// Poor Dad (mustard cardigan, glasses, tie, book) and Rich Dad (coral jacket, bow tie, hat, coin) — fixed designs
+function poorDad(c, x, y, s, o = {}) { person(c, Object.assign({ x, y, s, coat: K.mustard, coatD: K.mustardD, tie: K.teal, glasses: true, pants: '#4A3F38', seed: 20 }, o)); }
+function richDad(c, x, y, s, o = {}) { person(c, Object.assign({ x, y, s, coat: K.coral, coatD: K.coralD, bow: K.mustard, hat: '#4A3F38', bald: true, pants: '#3B4766', seed: 60 }, o)); }
+// props
+function book(c, x, y, k = 1, col = K.blueD) { shape(c, xform(rrect(-36, -50, 72, 96, 6), x, y, -.1, k), { fill: col, line: 4, seed: 301, shade: [{ pts: xform(rect(-36, -50, 12, 96), x, y, -.1, k), color: K.ink, alpha: .35 }] }); }
+function coin(c, x, y, r = 34, rot = 0) {
+  shape(c, ellipse(x, y, r, r, 30), { fill: K.mustard, line: 4, seed: 302, shade: [{ pts: ellipse(x + r * .3, y + r * .3, r * .8, r * .8, 20), color: K.mustardD, alpha: .45 }] });
+  ink(c, ellipse(x, y, r * .66, r * .66, 24), 2.5, { closed: true, seed: 303, breaks: .3 });
+  text(c, '₹', x, y + r * .32, { font: `700 ${Math.round(r * .9)}px InterX`, align: 'center', fill: K.ink });
+}
+// ---- type
+function ptext(c, str, x, y, o = {}) {  // text that also reports to TEXTS
+  text(c, str, x, y, o);
+  const px = parseInt(/(\d+)px/.exec(o.font || '64px')[1]), w = measure(c, str, o.font || '64px Jost', o.track || 0);
+  const al = o.align || 'left', x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+  noteText(o.id || str, str, x0, y - px, x0 + w, y + px * .3);
+}
+// title block: optional script kicker + slab lines (ink on an offset colour plate)
+function titleBlock(c, t0, t, kicker, lines, o = {}) {
+  const { y = 300, plate = K.tealL, px = 92, kcol = K.teal, x = W / 2, align = 'center' } = o;
+  const u = seg(t, t0, t0 + .35);
+  if (u <= 0) return;
+  c.save(); const sc = back(u); c.translate(x, y); c.scale(sc, sc); c.translate(-x, -y);
+  let yy = y;
+  if (kicker) { const kw = seg(t, t0, t0 + .6); c.save(); c.beginPath(); c.rect(0, yy - 100, W * kw, 140); c.clip(); ptext(c, kicker, x, yy, { font: `700 72px ${SCRIPT}`, fill: kcol, align, id: 'kick' + t0 }); c.restore(); yy += px + 20; }
+  lines.forEach((l, i) => { const f = fit(c, l, `{px}px ${SLAB}`, px, W - 150, 1); ptext(c, l, x, yy + i * (f.px * 1.12), { font: f.font, fill: K.ink, plate, align, id: 'ttl' + t0 + i }); });
+  c.restore();
+}
+// speech/caption card for a character (paper slab, ink border, offset cel)
+function card(c, t0, t, str, x, y, o = {}) {
+  const { w = 440, px = 40, fill = K.white, tail = null, font = SANS, weight = 600 } = o;
+  const u = seg(t, t0, t0 + .28); if (u <= 0) return;
+  const f = fit(c, str, `${weight} {px}px ${font}`, px, w - 50, 3);
+  const h = f.lines.length * f.px * 1.18 + 44;
+  c.save(); const sc = back(u); c.translate(x, y); c.scale(sc, sc); c.translate(-x, -y);
+  const pts = rrect(x - w / 2, y - h / 2, w, h, 26);
+  plane(c, move(pts, 8, 9), 'rgba(43,36,32,.28)');
+  shape(c, pts, { fill, line: 4, seed: 401 + Math.round(x), grain: .15 });
+  if (tail) shape(c, [[tail[0] - 22, y + h / 2 - 6], [tail[0] + 22, y + h / 2 - 6], tail], { fill, line: 0, seed: 402 });
+  f.lines.forEach((l, i) => ptext(c, l, x, y - h / 2 + 22 + f.px * .95 + i * f.px * 1.18, { font: f.font, fill: K.ink, align: 'center', id: 'card' + t0 + i }));
+  c.restore();
+}
+// numbered / worded medallion (ink disc, paper lettering) that stamps on
+function medallion(c, t0, t, str, x, y, r = 90, col = K.ink, tc = K.white) {
+  const u = seg(t, t0, t0 + .25); if (u <= 0) return;
+  c.save(); const sc = back(u, 2.2); c.translate(x, y); c.scale(sc, sc); c.rotate((1 - u) * .3); c.translate(-x, -y);
+  star(c, x, y, r * 1.35, { n: 14, inner: .78, fill: K.mustardL, rot: t * .2, seed: 501 });
+  shape(c, ellipse(x, y, r, r, 40), { fill: col, line: 4, seed: 502 });
+  const f = fit(c, str, `{px}px ${SLAB}`, r * .62, r * 1.6, 1);
+  ptext(c, str, x, y + f.px * .36, { font: f.font, fill: tc, align: 'center', id: 'med' + t0 });
+  c.restore();
+}
+function tag(c, t0, t, str, x, y, o = {}) {
+  const { px = 34, col = K.white, align = 'left' } = o;
+  const u = seg(t, t0, t0 + .25); if (u <= 0) return;
+  const f = `500 ${px}px ${SANS}`, w = measure(c, str, f) + 80, h = px + 30;
+  const x0 = align === 'center' ? x - w / 2 : x;
+  c.save(); const sc = back(u); c.translate(x0, y); c.scale(sc, sc); c.translate(-x0, -y);
+  shape(c, rrect(x0, y - h / 2, w, h, h / 2), { fill: col, line: 3.5, seed: 601 + Math.round(y), grain: .1 });
+  sparkle(c, x0 + 30, y, 15, { fill: K.teal, rot: t * .8 });
+  ptext(c, str, x0 + 52, y + px * .35, { font: f, fill: K.ink, id: 'tag' + t0 + str });
+  c.restore();
+}
+function strike(c, t0, t, x0, y, x1) { const u = seg(t, t0, t0 + .3); if (u > 0) ink(c, [[x0, y], [lerp(x0, x1, eo(u)), y - 10]], 9, { color: K.coralD, seed: 701, taper: false }); }
+
+// ---- persistent overlay: header, disclaimer, subtitle card, follow pill
+const BOOK = 'RICH DAD POOR DAD', TOTAL = 12;
+function header(c, ep) {
+  plane(c, rect(0, 0, W, 150), K.paper, { alpha: .94 });
+  ink(c, [[60, 150], [1020, 150]], 3, { seed: 801, breaks: .25 });
+  const s = `ONE PAGE  ·  ${BOOK}  ·  EP ${String(ep).padStart(2, '0')}/${TOTAL}`;
+  ptext(c, s, W / 2, 100, { font: `600 30px ${SANS}`, fill: K.ink, align: 'center', track: 3, id: 'hdr', maxW: 960 });
+  sparkle(c, 70, 88, 14, { fill: K.teal }); sparkle(c, 1010, 88, 14, { fill: K.teal });
+}
+function disclaimer(c) { ptext(c, 'NOT FINANCIAL ADVICE', W / 2, 192, { font: `600 22px ${SANS}`, fill: K.ink, align: 'center', track: 4, alpha: .75, id: 'nfa' }); }
+function subtitle(c, t, subs) {
+  let cur = null; for (const s of subs) if (t >= s.t0 && t < s.t1) cur = s; if (!cur) return;
+  const u = seg(t, cur.t0, cur.t0 + .18), f = fit(c, cur.text, `500 {px}px ${SANS}`, 42, 860, 2, 34);
+  const lh = f.px * 1.22, h = f.lines.length * lh + 40, w = Math.max(...f.lines.map(l => measure(c, l, f.font))) + 110;
+  const yb = 1712 - (1 - eo(u)) * 14, y0 = yb - h;
+  c.save(); c.globalAlpha = eo(u);
+  shape(c, rrect(W / 2 - w / 2, y0, w, h, 24), { fill: K.white, line: 3.5, seed: 901, grain: .1 });
+  sparkle(c, W / 2 - w / 2 + 28, y0 + h / 2, 13, { fill: K.teal, rot: t }); sparkle(c, W / 2 + w / 2 - 28, y0 + h / 2, 13, { fill: K.teal, rot: -t });
+  f.lines.forEach((l, i) => ptext(c, l, W / 2, y0 + 20 + f.px * .98 + i * lh, { font: f.font, fill: K.ink, align: 'center', id: 'sub' + cur.t0 + i }));
+  c.restore();
+}
+function follow(c, t0, t) {
+  const u = seg(t, t0, t0 + .3); if (u <= 0) return;
+  const str = 'Follow @onepagebytes', f = `600 30px ${SANS}`, w = measure(c, str, f) + 70, x = W / 2 - w / 2, y = 1500;
+  c.save(); c.globalAlpha = u;
+  shape(c, rrect(x, y, w, 56, 28), { fill: K.teal, line: 3, seed: 950 });
+  ptext(c, str, W / 2, y + 39, { font: f, fill: K.white, align: 'center', id: 'follow' });
+  c.restore();
+}
+
+// ---- page contract
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const FONTS_READY = Promise.all(['700 72px Oleo', '80px Slab', '500 40px Jost', '600 40px Jost', '700 40px InterX'].map(f => document.fonts.load(f)));
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+function renderFrame(t) {
+  setClock(t); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = K.paper; g.fillRect(0, 0, W, H);
+  FILM.draw(g, t);
+  if (!CLEAN) {   // ?clean=1: picture only (cover backgrounds)
+    header(g, FILM.ep); if (FILM.money) disclaimer(g);
+    subtitle(g, t, FILM.subs);
+    if (t >= FILM.followAt) follow(g, FILM.followAt, t);
+  }
+  paperFinish(g, W, H, .9);
+}
+FONTS_READY.then(() => {
+  textures();
+  window.DUR = FILM.dur; window.EV = FILM.ev; window.render = renderFrame;
+  window.TEXTS = t => { TXT = []; renderFrame(t); const o = TXT; TXT = null; return o; };
+  renderFrame(0); window.READY = true;
+});
+</script>
+<script src="film.js"></script>
+</body></html>
