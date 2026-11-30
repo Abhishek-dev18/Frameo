@@ -1,0 +1,88 @@
+<template>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+#s3{position:absolute;inset:0;overflow:hidden;font-family:'Inter',sans-serif;color:#F3F5F9;}
+#s3 *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}
+#s3 .bg{position:absolute;inset:0;background:radial-gradient(900px 900px at 50% 40%, #1A2233 0%, #0B0D12 70%);}
+#s3 .card{position:absolute;background:#141922;border:2px solid #273042;border-radius:34px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.4);}
+#s3 .h{position:absolute;left:70px;right:70px;font-weight:900;letter-spacing:-0.04em;line-height:1.04;}
+#s3 .tag{position:absolute;left:70px;font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:#C4A7FF;}
+#s3 .mint{color:#4ADE80;} #s3 .coral{color:#FF6B5B;} #s3 .lil{color:#C4A7FF;} #s3 .dim{color:#8A94A8;} #s3 .str{color:#FFD58A;}
+#s3 .note{position:absolute;left:70px;right:70px;font-family:'JetBrains Mono',monospace;font-size:28px;color:#8A94A8;text-align:center;}
+#s3 .chip{position:absolute;padding:20px 30px;border-radius:24px;font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:800;white-space:nowrap;}
+#s3 .chip.g{background:#14261C;border:2px solid #4ADE80;color:#4ADE80;}
+#s3 .chip.r{background:#2A1719;border:2px solid #FF6B5B;color:#FF6B5B;}
+#s3 .chip.l{background:#1E1A2E;border:2px solid #C4A7FF;color:#C4A7FF;}
+#s3 .chip.n{background:#1A2130;border:2px solid #3A4660;color:#E6EAF2;}
+#s3 .mono{font-family:'JetBrains Mono',monospace;}
+#s3 .ln{white-space:pre;font-family:'JetBrains Mono',monospace;font-size:34px;line-height:1.6;font-weight:600;}
+#s3 .ch{opacity:0;}
+#s3 .strike{position:absolute;left:-6px;right:-6px;top:50%;height:8px;margin-top:-4px;background:#FF6B5B;border-radius:4px;transform-origin:left center;}
+#s3 .hl{position:absolute;inset:0;background:rgba(255,107,91,.20);border-bottom:5px solid #FF6B5B;border-radius:8px;transform-origin:left center;}
+#s3 .hlg{position:absolute;inset:0;background:rgba(74,222,128,.16);border-bottom:5px solid #4ADE80;border-radius:8px;transform-origin:left center;}
+#s3 .node{position:absolute;border-radius:30px;background:#1A2130;border:3px solid #3A4660;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:#E6EAF2;text-align:center;}
+#s3 .node small{font-size:28px;font-weight:700;color:#8A94A8;margin-top:6px;}
+#s3 .row{position:absolute;left:40px;right:40px;display:flex;justify-content:space-between;align-items:center;}
+#s3 .rel{position:relative;display:inline-block;}
+#s3 .arrow{position:absolute;border-radius:4px;background:#3A4660;}
+</style>
+<div id="s3" data-composition-id="s3" data-width="1080" data-height="1920" data-duration="12.054">
+<div class="bg"></div>
+
+<div class="tag" style="top:220px">STEP 2 · INVESTIGATE</div>
+<div class="h" id="h1" style="top:268px;font-size:86px;">Follow the <span class="coral">errors</span></div>
+<div class="chip n" id="g1" style="left:70px;top:420px;font-size:38px"><span class="rel">Gmail bug?<span class="strike" id="k1"></span></span></div>
+<div class="chip n" id="g2" style="left:420px;top:420px;font-size:38px"><span class="rel">YouTube bug?<span class="strike" id="k2"></span></span></div>
+<div class="chip n" id="g3" style="left:70px;top:540px;font-size:38px"><span class="rel">Docs bug?<span class="strike" id="k3"></span></span></div>
+<div class="h" id="same" style="top:555px;left:420px;font-size:50px;font-weight:800">→ <span class="lil">all 1 source</span></div>
+<div class="arrow" id="a1" style="left:536px;top:660px;width:8px;height:90px;transform-origin:top center;background:#FF6B5B"></div>
+<div class="node" id="uid" style="left:120px;right:120px;top:760px;height:230px;border-color:#4ADE80;background:#14261C;color:#4ADE80;font-size:66px">User ID Service<small style="color:#C9F7DA;font-size:32px">the CLUE</small></div>
+<div class="chip l" id="d1" style="left:70px;top:1030px;font-size:30px">ID for every account</div>
+<div class="chip l" id="d2" style="left:530px;top:1030px;font-size:30px">OAuth tokens · cookies</div>
+<div class="card" id="db" style="left:70px;right:70px;top:1150px;height:440px;padding:36px 44px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">ACCOUNT DATABASE · PAXOS (simplified)</div>
+ <div class="node" id="lead" style="left:44px;top:100px;width:420px;height:150px;font-size:44px">leader<small>writes new data</small></div>
+ <div id="wx" style="position:absolute;left:520px;top:110px;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:64px;color:#FF6B5B">WRITE ✗</div>
+ <div class="mono" id="wl" style="position:absolute;left:520px;top:200px;font-size:30px;font-weight:700;color:#8A94A8">blocked</div>
+ <div class="row" id="rep" style="top:290px;left:44px;right:44px">
+  <div class="chip n" style="position:relative;font-size:30px">replica</div><div class="chip n" style="position:relative;font-size:30px">replica</div><div class="chip n" style="position:relative;font-size:30px">replica</div>
+ </div>
+</div>
+<div class="note" id="src" style="top:1640px">src: Google Cloud incident #20013</div>
+
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+const q = s => "#s3 " + s;
+
+const slam = (s, t) => tl.fromTo(q(s), {opacity:0, scale:1.35, y:30}, {opacity:1, scale:1, y:0, duration:0.38, ease:"back.out(2.2)"}, t);
+const rise = (s, t, d) => tl.fromTo(q(s), {opacity:0, y:80}, {opacity:1, y:0, duration:d||0.45, ease:"power3.out"}, t);
+const drop = (s, t) => tl.fromTo(q(s), {opacity:0, y:-120, scale:0.9}, {opacity:1, y:0, scale:1, duration:0.5, ease:"back.out(1.8)"}, t);
+const pop = (s, t) => tl.fromTo(q(s), {opacity:0, scale:0.3}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2.4)"}, t);
+const type = (s, t, st) => tl.fromTo(q(s + " .ch"), {opacity:0}, {opacity:1, duration:0.01, stagger:st||0.03}, t);
+const sweep = (s, t) => tl.fromTo(q(s), {scaleX:0}, {scaleX:1, duration:0.35, ease:"power2.inOut"}, t);
+const grow = (s, t, d) => tl.fromTo(q(s), {scaleY:0}, {scaleY:1, duration:d||0.35, ease:"power2.inOut"}, t);
+const shake = (s, t, n) => tl.fromTo(q(s), {x:0}, {x:-14, duration:0.06, yoyo:true, repeat:n||5, ease:"none", immediateRender:false}, t);
+const fade = (s, t, to) => tl.fromTo(q(s), {opacity:1}, {opacity:to===undefined?0.25:to, duration:0.3, immediateRender:false}, t);
+const zoomc = (s, t, sc) => tl.fromTo(q(s), {scale:1}, {scale:sc||1.25, duration:0.35, ease:"back.out(2)", immediateRender:false}, t);
+
+
+slam("#h1", 0.04);
+pop("#g1", 0.5); pop("#g2", 0.8); pop("#g3", 1.1);
+sweep("#k1", 1.45); sweep("#k2", 1.65); sweep("#k3", 1.85); fade("#g1", 2.0, 0.4); fade("#g2", 2.0, 0.4); fade("#g3", 2.0, 0.4);
+rise("#same", 2.1); grow("#a1", 3.2, 0.4);
+tl.fromTo(q("#uid"), {opacity:0, scale:0.4}, {opacity:1, scale:1, duration:0.5, ease:"back.out(2)"}, 3.66);
+zoomc("#uid", 4.3, 1.08);
+pop("#d1", 5.59); pop("#d2", 7.35);
+drop("#db", 8.6); rise("#lead", 9.0); rise("#rep", 9.2);
+slam("#wx", 10.4); rise("#wl", 10.6); shake("#db", 10.7, 5);
+tl.fromTo(q("#lead"), {borderColor:"#3A4660"}, {borderColor:"#FF6B5B", duration:0.3, immediateRender:false}, 10.4);
+rise("#src", 4.5);
+
+tl.fromTo(q('.bg'), {scale:1}, {scale:1.08, duration:12.054, ease:'none'}, 0);
+window.__timelines["s3"] = tl;
+})();
+</script>
+</template>

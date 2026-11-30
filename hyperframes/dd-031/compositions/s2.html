@@ -1,0 +1,86 @@
+<template>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+#s2{position:absolute;inset:0;overflow:hidden;font-family:'Inter',sans-serif;color:#F3F5F9;}
+#s2 *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}
+#s2 .bg{position:absolute;inset:0;background:radial-gradient(900px 900px at 50% 40%, #1A2233 0%, #0B0D12 70%);}
+#s2 .card{position:absolute;background:#141922;border:2px solid #273042;border-radius:34px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.4);}
+#s2 .h{position:absolute;left:70px;right:70px;font-weight:900;letter-spacing:-0.04em;line-height:1.04;}
+#s2 .tag{position:absolute;left:70px;font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:#C4A7FF;}
+#s2 .mint{color:#4ADE80;} #s2 .coral{color:#FF6B5B;} #s2 .lil{color:#C4A7FF;} #s2 .dim{color:#8A94A8;} #s2 .str{color:#FFD58A;}
+#s2 .note{position:absolute;left:70px;right:70px;font-family:'JetBrains Mono',monospace;font-size:28px;color:#8A94A8;text-align:center;}
+#s2 .chip{position:absolute;padding:20px 30px;border-radius:24px;font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:800;white-space:nowrap;}
+#s2 .chip.g{background:#14261C;border:2px solid #4ADE80;color:#4ADE80;}
+#s2 .chip.r{background:#2A1719;border:2px solid #FF6B5B;color:#FF6B5B;}
+#s2 .chip.l{background:#1E1A2E;border:2px solid #C4A7FF;color:#C4A7FF;}
+#s2 .chip.n{background:#1A2130;border:2px solid #3A4660;color:#E6EAF2;}
+#s2 .mono{font-family:'JetBrains Mono',monospace;}
+#s2 .ln{white-space:pre;font-family:'JetBrains Mono',monospace;font-size:34px;line-height:1.6;font-weight:600;}
+#s2 .ch{opacity:0;}
+#s2 .strike{position:absolute;left:-6px;right:-6px;top:50%;height:8px;margin-top:-4px;background:#FF6B5B;border-radius:4px;transform-origin:left center;}
+#s2 .hl{position:absolute;inset:0;background:rgba(255,107,91,.20);border-bottom:5px solid #FF6B5B;border-radius:8px;transform-origin:left center;}
+#s2 .hlg{position:absolute;inset:0;background:rgba(74,222,128,.16);border-bottom:5px solid #4ADE80;border-radius:8px;transform-origin:left center;}
+#s2 .node{position:absolute;border-radius:30px;background:#1A2130;border:3px solid #3A4660;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:#E6EAF2;text-align:center;}
+#s2 .node small{font-size:28px;font-weight:700;color:#8A94A8;margin-top:6px;}
+#s2 .row{position:absolute;left:40px;right:40px;display:flex;justify-content:space-between;align-items:center;}
+#s2 .rel{position:relative;display:inline-block;}
+#s2 .arrow{position:absolute;border-radius:4px;background:#3A4660;}
+</style>
+<div id="s2" data-composition-id="s2" data-width="1080" data-height="1920" data-duration="9.635">
+<div class="bg"></div>
+
+<div class="tag" style="top:220px">STEP 1 · IMPACT</div>
+<div class="h" id="date" style="top:268px;font-size:64px;font-weight:800">14 Dec 2020 · <span class="dim">03:46–04:33 PT</span></div>
+<div id="big" style="position:absolute;left:70px;top:350px;font-weight:900;font-size:280px;letter-spacing:-0.05em;line-height:1;color:#FF6B5B">47<span style="font-size:110px;color:#F3F5F9"> min</span></div>
+<div class="card" id="bar" style="left:70px;right:70px;top:660px;height:170px;padding:30px 40px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">ERROR RATE · SIGNED-IN REQUESTS</div>
+ <div style="position:absolute;left:40px;right:40px;top:100px;height:30px;border-radius:15px;background:#273042"></div>
+ <div id="ebar" style="position:absolute;left:40px;right:40px;top:100px;height:30px;border-radius:15px;background:#FF6B5B;transform-origin:left center"></div>
+</div>
+<div class="chip n" id="v0" style="left:70px;top:880px;font-size:40px">Gmail</div>
+<div class="chip n" id="v1" style="left:370px;top:880px;font-size:40px">YouTube</div>
+<div class="chip n" id="v2" style="left:730px;top:880px;font-size:40px">Docs</div>
+<div class="chip n" id="v3" style="left:70px;top:1000px;font-size:40px">Calendar</div>
+<div class="chip n" id="v4" style="left:420px;top:1000px;font-size:40px">Drive</div>
+<div class="chip n" id="v5" style="left:70px;top:1120px;font-size:40px">Cloud Console</div>
+<div class="chip n" id="v6" style="left:530px;top:1120px;font-size:40px">Cloud Storage</div>
+<div class="card" id="quote" style="left:70px;right:70px;top:1250px;height:370px;padding:40px 46px;border-color:#FF6B5B;">
+ <div class="mono lil" style="font-size:28px;font-weight:700;letter-spacing:.08em">GOOGLE'S OWN REPORT SAID:</div>
+ <div style="position:absolute;left:46px;right:46px;top:100px;font-size:52px;font-weight:800;line-height:1.2">“served <span class="rel"><span class="hl" id="qh"></span><span class="coral" style="position:relative">5xx errors</span></span> on virtually all authenticated traffic”</div>
+</div>
+<div class="note" id="src" style="top:1640px">src: Google Cloud incident #20013 (quoted)</div>
+
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+const q = s => "#s2 " + s;
+
+const slam = (s, t) => tl.fromTo(q(s), {opacity:0, scale:1.35, y:30}, {opacity:1, scale:1, y:0, duration:0.38, ease:"back.out(2.2)"}, t);
+const rise = (s, t, d) => tl.fromTo(q(s), {opacity:0, y:80}, {opacity:1, y:0, duration:d||0.45, ease:"power3.out"}, t);
+const drop = (s, t) => tl.fromTo(q(s), {opacity:0, y:-120, scale:0.9}, {opacity:1, y:0, scale:1, duration:0.5, ease:"back.out(1.8)"}, t);
+const pop = (s, t) => tl.fromTo(q(s), {opacity:0, scale:0.3}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2.4)"}, t);
+const type = (s, t, st) => tl.fromTo(q(s + " .ch"), {opacity:0}, {opacity:1, duration:0.01, stagger:st||0.03}, t);
+const sweep = (s, t) => tl.fromTo(q(s), {scaleX:0}, {scaleX:1, duration:0.35, ease:"power2.inOut"}, t);
+const grow = (s, t, d) => tl.fromTo(q(s), {scaleY:0}, {scaleY:1, duration:d||0.35, ease:"power2.inOut"}, t);
+const shake = (s, t, n) => tl.fromTo(q(s), {x:0}, {x:-14, duration:0.06, yoyo:true, repeat:n||5, ease:"none", immediateRender:false}, t);
+const fade = (s, t, to) => tl.fromTo(q(s), {opacity:1}, {opacity:to===undefined?0.25:to, duration:0.3, immediateRender:false}, t);
+const zoomc = (s, t, sc) => tl.fromTo(q(s), {scale:1}, {scale:sc||1.25, duration:0.35, ease:"back.out(2)", immediateRender:false}, t);
+
+
+rise("#date", 0.04); slam("#big", 1.9); drop("#bar", 2.3); sweep("#ebar", 2.7);
+pop("#v0", 2.60); tl.fromTo(q("#v0"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 3.00);
+pop("#v1", 2.90); tl.fromTo(q("#v1"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 3.30);
+pop("#v2", 3.20); tl.fromTo(q("#v2"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 3.60);
+pop("#v3", 3.50); tl.fromTo(q("#v3"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 3.90);
+pop("#v4", 3.80); tl.fromTo(q("#v4"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 4.20);
+pop("#v5", 4.10); tl.fromTo(q("#v5"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 4.50);
+pop("#v6", 4.40); tl.fromTo(q("#v6"), {borderColor:"#3A4660", color:"#E6EAF2"}, {borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.3, immediateRender:false}, 4.80);
+drop("#quote", 5.29); sweep("#qh", 7.2); shake("#quote", 7.6, 4); rise("#src", 5.6);
+
+tl.fromTo(q('.bg'), {scale:1}, {scale:1.08, duration:9.635, ease:'none'}, 0);
+window.__timelines["s2"] = tl;
+})();
+</script>
+</template>

@@ -1,0 +1,11 @@
+Gmail, YouTube, Google Docs... सब एक साथ down. और वजह? एक number, जो गलती से zero दिख रहा था.
+---
+चौदह December, दो हज़ार बीस. सैंतालीस मिनट तक Google login वाली लगभग हर service पर error. Google ने खुद लिखा: almost all authenticated traffic पर five-hundred errors.
+---
+Engineers ने पीछा किया: सारे errors एक ही जगह से आ रहे थे. User ID Service, जो हर account को पहचानती है और login tokens संभालती है. उसके database का leader नया data लिख ही नहीं पा रहा था.
+---
+Root cause: October में इस service को नए quota system पर shift किया गया. पर पुराना system बचा रह गया, जो इसका usage zero report कर रहा था. Grace period खत्म होते ही automation ने सोचा, zero use, तो quota काट दो.
+---
+Quota कटते ही database पुराना data देने लगा, और security के लिए service ने requests reject कर दीं. Fix: engineers ने quota enforcement बंद किया, पहले एक data center में, फिर सब में. कुछ मिनट में errors normal.
+---
+Lesson: monitoring का zero, सच का zero नहीं होता. Automation को कभी भी अचानक बड़ा cut मत करने दो. Follow करो Debug Diaries.

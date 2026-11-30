@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  Debug Diaries #031 "Zero" (Series, FAMOUS incident told as a debugging story), built in HyperFrames.
+  Incident: Google global authentication outage, 14 Dec 2020, 03:46-04:33 US/Pacific (47 min). Gmail, YouTube, Google
+  Workspace (Docs, Calendar...), Cloud Console and other services needing Google OAuth failed; Google: "served 5xx errors on
+  virtually all authenticated traffic". Bug type: AUTOMATION / bad metric -> automated quota cut (config/capacity).
+  Root cause (Google incident report #20013): during a migration of the User ID Service to a new quota system (change made in
+  October 2020), parts of the old quota system were left in place and reported the service's usage as 0. When an existing
+  grace period expired, automated quota management cut the quota of the account database; the Paxos leader could not write,
+  reads became outdated, and the service (which rejects outdated data for security) failed authentication lookups.
+  Fix: root cause found 04:08, quota enforcement disabled in one datacenter 04:22, all datacenters 04:27, errors normal 04:33.
+  Lesson: a 0 from monitoring is not a real 0; guard automation against sudden large cuts. Code on screen is simplified and
+  illustrative (verified in Node: usage 0 -> quota 0; guarded version keeps quota and alerts).
+  Sources: https://status.cloud.google.com/incident/zall/20013 ; https://www.theregister.com/2020/12/14/youtube_down/ ;
+           https://siliconangle.com/2020/12/23/google-blames-last-weeks-outage-google-user-id-service-error/
+  Voice: content/debug-diaries/031 (Sarvam, 6 parts, calm defaults).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { margin:0; width:1080px; height:1920px; overflow:hidden; background:#0B0D12; }
+#main { position:relative; width:1080px; height:1920px; background:#0B0D12; font-family:'Inter',sans-serif; }
+</style>
+</head>
+<body>
+<div id="main" data-composition-id="main" data-start="0" data-duration="63.668" data-width="1080" data-height="1920">
+<div id="s1" data-composition-id="s1" data-composition-src="compositions/s1.html" data-start="0.0" data-duration="7.841" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="s2" data-composition-id="s2" data-composition-src="compositions/s2.html" data-start="7.841" data-duration="9.635" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:2"></div>
+<div id="s3" data-composition-id="s3" data-composition-src="compositions/s3.html" data-start="17.476" data-duration="12.054" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:3"></div>
+<div id="s4" data-composition-id="s4" data-composition-src="compositions/s4.html" data-start="29.53" data-duration="12.63" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:4"></div>
+<div id="s5" data-composition-id="s5" data-composition-src="compositions/s5.html" data-start="42.16" data-duration="12.984" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:5"></div>
+<div id="s6" data-composition-id="s6" data-composition-src="compositions/s6.html" data-start="55.144" data-duration="8.524" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:6"></div>
+<div id="hud" data-composition-id="hud" data-composition-src="compositions/hud.html" data-start="0" data-duration="63.668" data-track-index="3" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:20"></div>
+<audio id="voice" class="clip" src="assets/mix.wav" data-start="0" data-duration="63.668" data-track-index="4" data-volume="1"></audio>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = gsap.timeline({ paused: true });
+</script>
+</body>
+</html>

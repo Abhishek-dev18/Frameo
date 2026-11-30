@@ -1,0 +1,77 @@
+<template>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+#s5{position:absolute;inset:0;overflow:hidden;font-family:'Inter',sans-serif;color:#F3F5F9;}
+#s5 *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}
+#s5 .bg{position:absolute;inset:0;background:radial-gradient(900px 900px at 50% 40%, #1A2233 0%, #0B0D12 70%);}
+#s5 .card{position:absolute;background:#141922;border:2px solid #273042;border-radius:34px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.4);}
+#s5 .h{position:absolute;left:70px;right:70px;font-weight:900;letter-spacing:-0.04em;line-height:1.04;}
+#s5 .tag{position:absolute;left:70px;font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:#C4A7FF;}
+#s5 .mint{color:#4ADE80;} #s5 .coral{color:#FF6B5B;} #s5 .lil{color:#C4A7FF;} #s5 .dim{color:#8A94A8;} #s5 .str{color:#FFD58A;}
+#s5 .note{position:absolute;left:70px;right:70px;font-family:'JetBrains Mono',monospace;font-size:28px;color:#8A94A8;text-align:center;}
+#s5 .chip{position:absolute;padding:20px 30px;border-radius:24px;font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:800;white-space:nowrap;}
+#s5 .chip.g{background:#14261C;border:2px solid #4ADE80;color:#4ADE80;}
+#s5 .chip.r{background:#2A1719;border:2px solid #FF6B5B;color:#FF6B5B;}
+#s5 .chip.l{background:#1E1A2E;border:2px solid #C4A7FF;color:#C4A7FF;}
+#s5 .chip.n{background:#1A2130;border:2px solid #3A4660;color:#E6EAF2;}
+#s5 .mono{font-family:'JetBrains Mono',monospace;}
+#s5 .ln{white-space:pre;font-family:'JetBrains Mono',monospace;font-size:34px;line-height:1.6;font-weight:600;}
+#s5 .ch{opacity:0;}
+#s5 .strike{position:absolute;left:-6px;right:-6px;top:50%;height:8px;margin-top:-4px;background:#FF6B5B;border-radius:4px;transform-origin:left center;}
+#s5 .hl{position:absolute;inset:0;background:rgba(255,107,91,.20);border-bottom:5px solid #FF6B5B;border-radius:8px;transform-origin:left center;}
+#s5 .hlg{position:absolute;inset:0;background:rgba(74,222,128,.16);border-bottom:5px solid #4ADE80;border-radius:8px;transform-origin:left center;}
+#s5 .node{position:absolute;border-radius:30px;background:#1A2130;border:3px solid #3A4660;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:#E6EAF2;text-align:center;}
+#s5 .node small{font-size:28px;font-weight:700;color:#8A94A8;margin-top:6px;}
+#s5 .row{position:absolute;left:40px;right:40px;display:flex;justify-content:space-between;align-items:center;}
+#s5 .rel{position:relative;display:inline-block;}
+#s5 .arrow{position:absolute;border-radius:4px;background:#3A4660;}
+</style>
+<div id="s5" data-composition-id="s5" data-width="1080" data-height="1920" data-duration="12.984">
+<div class="bg"></div>
+
+<div class="tag" style="top:220px">STEP 4 · FIX</div>
+<div class="card" id="chain" style="left:70px;right:70px;top:268px;height:560px;padding:34px 44px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">WHAT HAPPENED NEXT</div>
+ <div class="row" id="r1" style="top:95px;left:44px;right:44px"><div style="font-size:48px;font-weight:800">quota cut</div><div class="mono coral" style="font-size:44px;font-weight:800">→ no writes</div></div>
+ <div class="row" id="r2" style="top:205px;left:44px;right:44px"><div style="font-size:48px;font-weight:800">reads</div><div class="mono coral" style="font-size:44px;font-weight:800">→ outdated</div></div>
+ <div class="row" id="r3" style="top:315px;left:44px;right:44px"><div style="font-size:48px;font-weight:800">security rule</div><div class="mono coral" style="font-size:44px;font-weight:800">→ REJECT</div></div>
+ <div class="mono dim" id="r4" style="position:absolute;left:44px;right:44px;top:440px;font-size:30px;font-weight:700">stale data? the service refuses the login</div>
+</div>
+<div class="h" id="fx" style="top:870px;font-size:84px;">Fix: quota enforcement <span class="mint">OFF</span></div>
+<div class="card" id="tl" style="left:70px;right:70px;top:1080px;height:540px;padding:34px 44px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">14 DEC 2020 · US/PACIFIC</div>
+ <div class="row" id="t1" style="top:100px;left:44px;right:44px"><div class="mono lil" style="font-size:44px;font-weight:800">04:08</div><div style="font-size:42px;font-weight:800">cause found</div></div>
+ <div class="row" id="t2" style="top:200px;left:44px;right:44px"><div class="mono lil" style="font-size:44px;font-weight:800">04:22</div><div style="font-size:42px;font-weight:800">OFF in 1 data center</div></div>
+ <div class="row" id="t3" style="top:300px;left:44px;right:44px"><div class="mono lil" style="font-size:44px;font-weight:800">04:27</div><div style="font-size:42px;font-weight:800">OFF everywhere</div></div>
+ <div class="row" id="t4" style="top:410px;left:44px;right:44px"><div class="mono mint" style="font-size:52px;font-weight:900">04:33</div><div class="chip g" style="position:relative;font-size:42px">errors normal ✓</div></div>
+</div>
+
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+const q = s => "#s5 " + s;
+
+const slam = (s, t) => tl.fromTo(q(s), {opacity:0, scale:1.35, y:30}, {opacity:1, scale:1, y:0, duration:0.38, ease:"back.out(2.2)"}, t);
+const rise = (s, t, d) => tl.fromTo(q(s), {opacity:0, y:80}, {opacity:1, y:0, duration:d||0.45, ease:"power3.out"}, t);
+const drop = (s, t) => tl.fromTo(q(s), {opacity:0, y:-120, scale:0.9}, {opacity:1, y:0, scale:1, duration:0.5, ease:"back.out(1.8)"}, t);
+const pop = (s, t) => tl.fromTo(q(s), {opacity:0, scale:0.3}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2.4)"}, t);
+const type = (s, t, st) => tl.fromTo(q(s + " .ch"), {opacity:0}, {opacity:1, duration:0.01, stagger:st||0.03}, t);
+const sweep = (s, t) => tl.fromTo(q(s), {scaleX:0}, {scaleX:1, duration:0.35, ease:"power2.inOut"}, t);
+const grow = (s, t, d) => tl.fromTo(q(s), {scaleY:0}, {scaleY:1, duration:d||0.35, ease:"power2.inOut"}, t);
+const shake = (s, t, n) => tl.fromTo(q(s), {x:0}, {x:-14, duration:0.06, yoyo:true, repeat:n||5, ease:"none", immediateRender:false}, t);
+const fade = (s, t, to) => tl.fromTo(q(s), {opacity:1}, {opacity:to===undefined?0.25:to, duration:0.3, immediateRender:false}, t);
+const zoomc = (s, t, sc) => tl.fromTo(q(s), {scale:1}, {scale:sc||1.25, duration:0.35, ease:"back.out(2)", immediateRender:false}, t);
+
+
+drop("#chain", 0.04); rise("#r1", 0.3); rise("#r2", 1.3); rise("#r3", 2.54); shake("#r3", 3.0, 4); rise("#r4", 3.98);
+fade("#chain", 6.0, 0.4);
+slam("#fx", 6.14); drop("#tl", 6.96); rise("#t1", 7.3); rise("#t2", 9.1); rise("#t3", 10.53);
+tl.fromTo(q("#t4"), {opacity:0, scale:0.5}, {opacity:1, scale:1, duration:0.45, ease:"back.out(2.2)"}, 11.22);
+
+tl.fromTo(q('.bg'), {scale:1}, {scale:1.08, duration:12.984, ease:'none'}, 0);
+window.__timelines["s5"] = tl;
+})();
+</script>
+</template>
