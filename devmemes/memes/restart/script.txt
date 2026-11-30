@@ -1,0 +1,5 @@
+रात दो बजे prod down. पूरी team war room call पे, दो घंटे से logs घूर रही है।
+---
+Memory leak, race condition, DNS... फिर intern बोला: restart करके देखें?
+---
+सब green. Root cause: पता नहीं। अब एक cron job हर रात server restart करता है।

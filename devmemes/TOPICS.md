@@ -19,11 +19,11 @@ No spoken "Follow करो Debug Diaries" at the end (the on-screen Follow pill
 - 10 rubberduck — 3 din se bug pe atka → senior ko call, screen share, line-by-line explain... "ruko." → bug khud mil gaya, senior ke words: 0 → "thanks bhai, bahut help hui" (senior = rubber duck)
 - 11 consolelog — "bas ek console.log" → here, here again, aaaaa → PR merged → client demo, CTO opens DevTools (47 logs) → top: "bhai ye chal kyu nahi raha", bottom: "kisi ko pata na chale"
 - 12 naming — function in 2 min, tests green → 40 min naming one variable (data, finalData, finalDataNew, actuallyFinal...) → named it "data"; PR comment 1 of 1: "nit: naming thoda better karo?" → 40 minute barbaad
+- 13 restart — 2 AM prod down, war-room call 2h staring at logs → memory leak? race condition? DNS? ... intern: "restart karke dekhein?" → all green; postmortem root cause: "pata nahi"; ab cron job har raat restart karta hai
 
 ## Backlog ideas (pick one not done, or a fresh relatable one)
 - "// TODO: fix later" written years ago → git blame: you
 - "It's not a bug, it's a feature" → client demo
-- Works after restart, nobody knows why
 - Merge conflict on Friday evening in package-lock.json
 - Regex written by you 6 months ago, unreadable today
 - Production DB vs local DB: "same schema" (it wasn't)
