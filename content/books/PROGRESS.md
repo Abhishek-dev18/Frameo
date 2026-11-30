@@ -5,7 +5,7 @@
 | A | Atomic Habits (sketchnote) | 2 |
 | B | The Psychology of Money (risograph) | 2 |
 | C | Ikigai (ink-wash) | 2 |
-| D | Thinking, Fast and Slow (chalkboard) | 1 |
+| D | Thinking, Fast and Slow (chalkboard) | 2 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 1 |
 
 ## Log
@@ -18,3 +18,4 @@
 - 2026-11-30 · A · Atomic Habits EP02/20 "Results come late: plateau of latent potential" (sketchnote, kit-atomic reused, 57.8 s)
 - 2026-11-30 · B · Psychology of Money EP02/20 "Luck & risk: two sides of one coin" (risograph, kit-money reused, 64.4 s)
 - 2026-11-30 · C · Ikigai EP02/12 "Ogimi, the village of longevity (and the catch: Okinawan men 1st → 26th by 2000)" (ink-wash, kit-ikigai reused, 58.5 s)
+- 2026-11-30 · D · EP02/30 · Thinking, Fast and Slow "Mental effort: the brain gets tired too" (pupils widen with effort; attention has a budget; least effort) (chalkboard, kit-thinking reused, 56.2 s) · OnePage-ThinkingFastSlow-EP02.mp4
