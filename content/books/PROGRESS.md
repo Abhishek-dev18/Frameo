@@ -3,7 +3,7 @@
 | Slot | Book | Last EP done |
 |---|---|---|
 | A | Atomic Habits (sketchnote) | 2 |
-| B | The Psychology of Money (risograph) | 1 |
+| B | The Psychology of Money (risograph) | 2 |
 | C | Ikigai (ink-wash) | 1 |
 | D | Thinking, Fast and Slow (chalkboard) | 1 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 1 |
@@ -16,3 +16,4 @@
 - 2026-11-29 · D · EP01/30 · Thinking, Fast and Slow "System 1 vs System 2" (chalkboard, kit lemo/books/kit-thinking created) · OnePage-ThinkingFastSlow-EP01.mp4
 - 2026-11-29 · B · Psychology of Money EP01 "No one's crazy" (risograph, kit-money created, 52.8 s)
 - 2026-11-30 · A · Atomic Habits EP02/20 "Results come late: plateau of latent potential" (sketchnote, kit-atomic reused, 57.8 s)
+- 2026-11-30 · B · Psychology of Money EP02/20 "Luck & risk: two sides of one coin" (risograph, kit-money reused, 64.4 s)
