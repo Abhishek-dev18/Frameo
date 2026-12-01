@@ -5,7 +5,7 @@
 | A | Atomic Habits (sketchnote) | 3 |
 | B | The Psychology of Money (risograph) | 3 |
 | C | Ikigai (ink-wash) | 3 |
-| D | Thinking, Fast and Slow (chalkboard) | 2 |
+| D | Thinking, Fast and Slow (chalkboard) | 3 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 2 |
 
 ## Log
@@ -23,3 +23,4 @@
 - 2026-12-01 · A · Atomic Habits EP03/20 "Goals vs systems: winners and losers often share the same goal" (sketchnote, kit-atomic reused, 58.2 s)
 - 2026-12-01 · B · Psychology of Money EP03/20 "Enough: stop the moving goalpost" (Rajat Gupta story, comparison has no ceiling, Heller's "enough") (risograph, kit-money reused, 56.0 s)
 - 2026-12-01 · C · Ikigai EP03/12 "No retirement, stay active: retire from a job, not from life" (book's "no word for retire" claim corrected: intai/teinen exist; ~half of Japanese 65–69 still work) (ink-wash, kit-ikigai reused, 56.0 s)
+- 2026-12-01 · D · EP03/30 · Thinking, Fast and Slow "The lazy controller: the bat & ball puzzle" (Rs 110 version; fast answer Rs 10, right answer Rs 5; Frederick 2005: over half at Harvard/MIT/Princeton gave the fast answer; System 2 signs off without checking) (chalkboard, kit-thinking reused, 56.2 s) · OnePage-ThinkingFastSlow-EP03.mp4
