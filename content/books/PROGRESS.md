@@ -3,7 +3,7 @@
 | Slot | Book | Last EP done |
 |---|---|---|
 | A | Atomic Habits (sketchnote) | 3 |
-| B | The Psychology of Money (risograph) | 2 |
+| B | The Psychology of Money (risograph) | 3 |
 | C | Ikigai (ink-wash) | 2 |
 | D | Thinking, Fast and Slow (chalkboard) | 2 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 2 |
@@ -21,3 +21,4 @@
 - 2026-11-30 · D · EP02/30 · Thinking, Fast and Slow "Mental effort: the brain gets tired too" (pupils widen with effort; attention has a budget; least effort) (chalkboard, kit-thinking reused, 56.2 s) · OnePage-ThinkingFastSlow-EP02.mp4
 - 2026-11-30 · E · Rich Dad Poor Dad EP02/12 "The rich don't work for money: the rat race of fear & greed (Kiyosaki's view + the other side)" (midcentury-toon, kit-richdad reused, 58.5 s)
 - 2026-12-01 · A · Atomic Habits EP03/20 "Goals vs systems: winners and losers often share the same goal" (sketchnote, kit-atomic reused, 58.2 s)
+- 2026-12-01 · B · Psychology of Money EP03/20 "Enough: stop the moving goalpost" (Rajat Gupta story, comparison has no ceiling, Heller's "enough") (risograph, kit-money reused, 56.0 s)
