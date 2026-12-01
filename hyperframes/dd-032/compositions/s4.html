@@ -1,0 +1,83 @@
+<template>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+#s4{position:absolute;inset:0;overflow:hidden;font-family:'Inter',sans-serif;color:#F3F5F9;}
+#s4 *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}
+#s4 .bg{position:absolute;inset:0;background:radial-gradient(900px 900px at 50% 40%, #1A2233 0%, #0B0D12 70%);}
+#s4 .card{position:absolute;background:#141922;border:2px solid #273042;border-radius:34px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.4);}
+#s4 .h{position:absolute;left:70px;right:70px;font-weight:900;letter-spacing:-0.04em;line-height:1.04;}
+#s4 .tag{position:absolute;left:70px;font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:#C4A7FF;}
+#s4 .mint{color:#4ADE80;} #s4 .coral{color:#FF6B5B;} #s4 .lil{color:#C4A7FF;} #s4 .dim{color:#8A94A8;} #s4 .str{color:#FFD58A;}
+#s4 .note{position:absolute;left:70px;right:70px;font-family:'JetBrains Mono',monospace;font-size:28px;color:#8A94A8;text-align:center;}
+#s4 .chip{position:absolute;padding:20px 30px;border-radius:24px;font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:800;white-space:nowrap;}
+#s4 .chip.g{background:#14261C;border:2px solid #4ADE80;color:#4ADE80;}
+#s4 .chip.r{background:#2A1719;border:2px solid #FF6B5B;color:#FF6B5B;}
+#s4 .chip.l{background:#1E1A2E;border:2px solid #C4A7FF;color:#C4A7FF;}
+#s4 .chip.n{background:#1A2130;border:2px solid #3A4660;color:#E6EAF2;}
+#s4 .mono{font-family:'JetBrains Mono',monospace;}
+#s4 .ln{white-space:pre;font-family:'JetBrains Mono',monospace;font-size:36px;line-height:1.6;font-weight:600;}
+#s4 .ch{opacity:0;}
+#s4 .strike{position:absolute;left:-6px;right:-6px;top:50%;height:8px;margin-top:-4px;background:#FF6B5B;border-radius:4px;transform-origin:left center;}
+#s4 .hl{position:absolute;left:-4px;right:-4px;top:0;bottom:0;background:rgba(255,107,91,.22);border-bottom:5px solid #FF6B5B;border-radius:8px;transform-origin:left center;}
+#s4 .node{position:absolute;border-radius:30px;background:#1A2130;border:3px solid #3A4660;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:#E6EAF2;text-align:center;}
+#s4 .node small{font-size:28px;font-weight:700;color:#8A94A8;margin-top:6px;}
+#s4 .row{position:absolute;left:44px;right:44px;display:flex;justify-content:space-between;align-items:center;}
+#s4 .rel{position:relative;display:inline-block;}
+#s4 .arrow{position:absolute;height:8px;border-radius:4px;background:#3A4660;transform-origin:left center;}
+</style>
+<div id="s4" data-composition-id="s4" data-width="1080" data-height="1920" data-duration="12.301">
+<div class="bg"></div>
+
+<div class="tag" style="top:220px">STEP 3 · THE CLUE</div>
+<div class="h" id="h1" style="top:268px;font-size:96px;">Clue: the <span class="mint">time</span></div>
+<div class="card" id="clk" style="left:70px;right:70px;top:410px;height:270px;padding:30px 44px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">FIRST FAILURE AT</div>
+ <div class="mono coral" id="mid" style="position:absolute;left:0;right:0;top:70px;text-align:center;font-size:140px;font-weight:800;text-shadow:0 0 50px rgba(255,107,91,.45)">00:00 UTC</div>
+</div>
+<div class="row" id="dd" style="top:715px;left:70px;right:70px;">
+ <div class="mono dim" style="font-size:44px;font-weight:800">date:</div>
+ <div class="mono" style="font-size:60px;font-weight:800"><span class="rel">28 FEB<span class="strike" id="st28"></span></span></div>
+ <div class="mono dim" style="font-size:52px;font-weight:800">→</div>
+ <div class="chip g" id="d29" style="position:relative;font-size:60px">29 FEB</div>
+</div>
+<div class="card" id="cert" style="left:70px;right:70px;top:860px;height:210px;padding:30px 44px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">GUEST AGENT CREATES A CERTIFICATE</div>
+ <div class="row" style="top:100px"><div style="font-size:46px;font-weight:800">valid for</div><div class="mono lil" style="font-size:52px;font-weight:800">1 year</div></div>
+</div>
+<div class="card" id="code" style="left:70px;right:70px;top:1110px;height:420px;padding:34px 40px;"><div class="ln dim" id="c0" style="position:relative"><span class="ch">#</span><span class="ch"> </span><span class="ch">s</span><span class="ch">i</span><span class="ch">m</span><span class="ch">p</span><span class="ch">l</span><span class="ch">i</span><span class="ch">f</span><span class="ch">i</span><span class="ch">e</span><span class="ch">d</span><span class="ch"> </span><span class="ch">·</span><span class="ch"> </span><span class="ch">P</span><span class="ch">y</span><span class="ch">t</span><span class="ch">h</span><span class="ch">o</span><span class="ch">n</span></div><div class="ln " id="c1" style="position:relative"><span class="ch">t</span><span class="ch">o</span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch"> </span><span class="ch">=</span><span class="ch"> </span><span class="ch">d</span><span class="ch">a</span><span class="ch">t</span><span class="ch">e</span><span class="ch">(</span><span class="ch">2</span><span class="ch">0</span><span class="ch">1</span><span class="ch">2</span><span class="ch">,</span><span class="ch"> </span><span class="ch">2</span><span class="ch">,</span><span class="ch"> </span><span class="ch">2</span><span class="ch">9</span><span class="ch">)</span></div><div class="ln dim" id="c2" style="position:relative"><span class="ch">#</span><span class="ch"> </span><span class="ch">c</span><span class="ch">e</span><span class="ch">r</span><span class="ch">t</span><span class="ch">i</span><span class="ch">f</span><span class="ch">i</span><span class="ch">c</span><span class="ch">a</span><span class="ch">t</span><span class="ch">e</span><span class="ch">:</span><span class="ch"> </span><span class="ch">v</span><span class="ch">a</span><span class="ch">l</span><span class="ch">i</span><span class="ch">d</span><span class="ch"> </span><span class="ch">1</span><span class="ch"> </span><span class="ch">y</span><span class="ch">e</span><span class="ch">a</span><span class="ch">r</span></div><div class="ln " id="c3" style="position:relative"><span class="ch">v</span><span class="ch">a</span><span class="ch">l</span><span class="ch">i</span><span class="ch">d</span><span class="ch">_</span><span class="ch">t</span><span class="ch">o</span><span class="ch"> </span><span class="ch">=</span><span class="ch"> </span><span class="ch">t</span><span class="ch">o</span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch">.</span><span class="ch">r</span><span class="ch">e</span><span class="ch">p</span><span class="ch">l</span><span class="ch">a</span><span class="ch">c</span><span class="ch">e</span><span class="ch">(</span></div><div class="ln" id="c4" style="position:relative"><span class="ch"> </span><span class="ch"> </span><span class="ch"> </span><span class="ch"> </span><span class="ch">y</span><span class="ch">e</span><span class="ch">a</span><span class="ch">r</span><span class="ch">=</span><span class="rel"><span class="ch">t</span><span class="ch">o</span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch">.</span><span class="ch">y</span><span class="ch">e</span><span class="ch">a</span><span class="ch">r</span><span class="ch"> </span><span class="ch">+</span><span class="ch"> </span><span class="ch">1</span><span class="hl" id="chl"></span></span><span class="ch">)</span></div></div>
+<div class="h" id="pl" style="top:1560px;font-size:64px;text-align:center">year <span class="coral">+ 1</span>. that's it.</div>
+
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+const q = s => "#s4 " + s;
+const O = 29.837;
+
+const slam = (s, t) => tl.fromTo(q(s), {opacity:0, scale:1.35, y:30}, {opacity:1, scale:1, y:0, duration:0.38, ease:"back.out(2.2)"}, t-O);
+const rise = (s, t, d) => tl.fromTo(q(s), {opacity:0, y:80}, {opacity:1, y:0, duration:d||0.45, ease:"power3.out"}, t-O);
+const drop = (s, t) => tl.fromTo(q(s), {opacity:0, y:-120, scale:0.9}, {opacity:1, y:0, scale:1, duration:0.5, ease:"back.out(1.8)"}, t-O);
+const pop = (s, t) => tl.fromTo(q(s), {opacity:0, scale:0.3}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2.4)"}, t-O);
+const type = (s, t, st) => tl.fromTo(q(s + " .ch"), {opacity:0}, {opacity:1, duration:0.01, stagger:st||0.03}, t-O);
+const sweep = (s, t) => tl.fromTo(q(s), {scaleX:0}, {scaleX:1, duration:0.35, ease:"power2.inOut"}, t-O);
+const shake = (s, t, n) => tl.fromTo(q(s), {x:0}, {x:-14, duration:0.06, yoyo:true, repeat:n||5, ease:"none", immediateRender:false}, t-O);
+const fade = (s, t, to) => tl.fromTo(q(s), {opacity:1}, {opacity:to===undefined?0.25:to, duration:0.3, immediateRender:false}, t-O);
+const zoomc = (s, t, sc) => tl.fromTo(q(s), {scale:1}, {scale:sc||1.25, duration:0.35, ease:"back.out(2)", immediateRender:false}, t-O);
+const bad = (s, t) => tl.fromTo(q(s), {backgroundColor:"#1A2130", borderColor:"#3A4660", color:"#E6EAF2"}, {backgroundColor:"#2A1719", borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.25, immediateRender:false}, t-O);
+
+
+slam("#h1", 29.88); drop("#clk", 30.3);
+tl.fromTo(q("#mid"), {opacity:0, scale:2.2}, {opacity:1, scale:1, duration:0.45, ease:"back.out(1.8)"}, 30.84-O);
+zoomc("#mid", 32.2, 1.08);
+rise("#dd", 33.0); sweep("#st28", 33.7);
+tl.fromTo(q("#d29"), {opacity:0, scale:2.5}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2)"}, 34.09-O);
+drop("#cert", 35.14);
+drop("#code", 37.5); type("#c0", 37.7, 0.01); type("#c1", 38.0, 0.015); type("#c2", 38.6, 0.012); type("#c3", 39.1, 0.015); type("#c4", 39.6, 0.025);
+sweep("#chl", 40.29); slam("#pl", 40.6);
+
+tl.fromTo(q(".bg"), {scale:1}, {scale:1.08, duration:12.301, ease:"none"}, 0);
+window.__timelines["s4"] = tl;
+})();
+</script>
+</template>

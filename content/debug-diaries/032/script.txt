@@ -1,0 +1,11 @@
+Microsoft Azure घंटों तक डगमगाया. और वजह? एक date, जो calendar में है ही नहीं.
+---
+अट्ठाईस February, दो हज़ार बारह, Pacific time. Azure पर virtual machines start ही नहीं हो रहे थे. Microsoft को पहली बार पूरी दुनिया में service management बंद करना पड़ा.
+---
+Engineers ने देखा: VM के अंदर guest agent पच्चीस मिनट तक जवाब नहीं देता, तो VM restart. तीन बार fail, तो system ने मान लिया hardware खराब है. VMs दूसरे servers पर गए, वहाँ भी crash.
+---
+Clue था time. Bug ठीक midnight UTC पर शुरू हुआ, जब तारीख बनी उन्तीस February. Guest agent एक साल का certificate बनाता था. और valid-to date? बस current year में one add कर दो.
+---
+उन्तीस February, दो हज़ार तेरह. ये date exist ही नहीं करती. Certificate fail, agent crash. Fix: सही date calculation वाला agent roll out हुआ. फिर भी, सब पूरी तरह healthy होने में करीब चौंतीस घंटे लगे.
+---
+Lesson: dates पर कभी हाथ से math मत करो. Date library use करो, और leap day को test करो. Follow करो Debug Diaries.

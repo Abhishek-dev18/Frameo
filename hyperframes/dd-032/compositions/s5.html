@@ -1,0 +1,85 @@
+<template>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+#s5{position:absolute;inset:0;overflow:hidden;font-family:'Inter',sans-serif;color:#F3F5F9;}
+#s5 *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}
+#s5 .bg{position:absolute;inset:0;background:radial-gradient(900px 900px at 50% 40%, #1A2233 0%, #0B0D12 70%);}
+#s5 .card{position:absolute;background:#141922;border:2px solid #273042;border-radius:34px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.4);}
+#s5 .h{position:absolute;left:70px;right:70px;font-weight:900;letter-spacing:-0.04em;line-height:1.04;}
+#s5 .tag{position:absolute;left:70px;font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:#C4A7FF;}
+#s5 .mint{color:#4ADE80;} #s5 .coral{color:#FF6B5B;} #s5 .lil{color:#C4A7FF;} #s5 .dim{color:#8A94A8;} #s5 .str{color:#FFD58A;}
+#s5 .note{position:absolute;left:70px;right:70px;font-family:'JetBrains Mono',monospace;font-size:28px;color:#8A94A8;text-align:center;}
+#s5 .chip{position:absolute;padding:20px 30px;border-radius:24px;font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:800;white-space:nowrap;}
+#s5 .chip.g{background:#14261C;border:2px solid #4ADE80;color:#4ADE80;}
+#s5 .chip.r{background:#2A1719;border:2px solid #FF6B5B;color:#FF6B5B;}
+#s5 .chip.l{background:#1E1A2E;border:2px solid #C4A7FF;color:#C4A7FF;}
+#s5 .chip.n{background:#1A2130;border:2px solid #3A4660;color:#E6EAF2;}
+#s5 .mono{font-family:'JetBrains Mono',monospace;}
+#s5 .ln{white-space:pre;font-family:'JetBrains Mono',monospace;font-size:36px;line-height:1.6;font-weight:600;}
+#s5 .ch{opacity:0;}
+#s5 .strike{position:absolute;left:-6px;right:-6px;top:50%;height:8px;margin-top:-4px;background:#FF6B5B;border-radius:4px;transform-origin:left center;}
+#s5 .hl{position:absolute;left:-4px;right:-4px;top:0;bottom:0;background:rgba(255,107,91,.22);border-bottom:5px solid #FF6B5B;border-radius:8px;transform-origin:left center;}
+#s5 .node{position:absolute;border-radius:30px;background:#1A2130;border:3px solid #3A4660;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:#E6EAF2;text-align:center;}
+#s5 .node small{font-size:28px;font-weight:700;color:#8A94A8;margin-top:6px;}
+#s5 .row{position:absolute;left:44px;right:44px;display:flex;justify-content:space-between;align-items:center;}
+#s5 .rel{position:relative;display:inline-block;}
+#s5 .arrow{position:absolute;height:8px;border-radius:4px;background:#3A4660;transform-origin:left center;}
+</style>
+<div id="s5" data-composition-id="s5" data-width="1080" data-height="1920" data-duration="14.387">
+<div class="bg"></div>
+
+<div class="tag" style="top:220px">STEP 4 · ROOT CAUSE → FIX</div>
+<div class="h mono coral" id="big" style="top:262px;font-size:120px;font-weight:800;letter-spacing:-0.02em;text-shadow:0 0 50px rgba(255,107,91,.4)">29 FEB 2013</div>
+<div class="h" id="nx" style="top:410px;font-size:52px;font-weight:800;letter-spacing:-0.01em">Feb 2013 has only <span class="mint">28 days</span></div>
+<div class="card" id="err" style="left:70px;right:70px;top:500px;height:150px;padding:26px 36px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700">$ python3 cert.py</div>
+ <div class="ln coral" id="e1" style="position:relative;font-size:30px;margin-top:8px"><span class="ch">V</span><span class="ch">a</span><span class="ch">l</span><span class="ch">u</span><span class="ch">e</span><span class="ch">E</span><span class="ch">r</span><span class="ch">r</span><span class="ch">o</span><span class="ch">r</span><span class="ch">:</span><span class="ch"> </span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch"> </span><span class="ch">i</span><span class="ch">s</span><span class="ch"> </span><span class="ch">o</span><span class="ch">u</span><span class="ch">t</span><span class="ch"> </span><span class="ch">o</span><span class="ch">f</span><span class="ch"> </span><span class="ch">r</span><span class="ch">a</span><span class="ch">n</span><span class="ch">g</span><span class="ch">e</span><span class="ch"> </span><span class="ch">f</span><span class="ch">o</span><span class="ch">r</span><span class="ch"> </span><span class="ch">m</span><span class="ch">o</span><span class="ch">n</span><span class="ch">t</span><span class="ch">h</span></div>
+</div>
+<div class="chip r" id="k1" style="left:70px;top:680px;font-size:38px">certificate ✗</div>
+<div class="chip r" id="k2" style="right:70px;top:680px;font-size:38px">agent crash ✗</div>
+<div class="h" id="fx" style="top:820px;font-size:88px;">Fix: <span class="mint">real date math</span></div>
+<div class="card" id="diff" style="left:70px;right:70px;top:940px;height:330px;padding:30px 36px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.06em;margin-bottom:12px">SIMPLIFIED · PYTHON</div>
+ <div class="ln" id="dm" style="position:relative;background:rgba(255,107,91,.16);border-radius:10px;padding:0 14px;font-size:32px"><span class="coral">- </span><span class="ch">t</span><span class="ch">o</span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch">.</span><span class="ch">r</span><span class="ch">e</span><span class="ch">p</span><span class="ch">l</span><span class="ch">a</span><span class="ch">c</span><span class="ch">e</span><span class="ch">(</span><span class="ch">y</span><span class="ch">e</span><span class="ch">a</span><span class="ch">r</span><span class="ch">=</span><span class="ch">t</span><span class="ch">o</span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch">.</span><span class="ch">y</span><span class="ch">e</span><span class="ch">a</span><span class="ch">r</span><span class="ch">+</span><span class="ch">1</span><span class="ch">)</span></div><div class="ln" id="dp" style="position:relative;background:rgba(74,222,128,.14);border-radius:10px;padding:0 14px;margin-top:10px;font-size:32px"><span class="mint">+ </span><span class="ch">t</span><span class="ch">o</span><span class="ch">d</span><span class="ch">a</span><span class="ch">y</span><span class="ch"> </span><span class="ch">+</span><span class="ch"> </span><span class="ch">r</span><span class="ch">e</span><span class="ch">l</span><span class="ch">a</span><span class="ch">t</span><span class="ch">i</span><span class="ch">v</span><span class="ch">e</span><span class="ch">d</span><span class="ch">e</span><span class="ch">l</span><span class="ch">t</span><span class="ch">a</span><span class="ch">(</span><span class="ch">y</span><span class="ch">e</span><span class="ch">a</span><span class="ch">r</span><span class="ch">s</span><span class="ch">=</span><span class="ch">1</span><span class="ch">)</span></div>
+ <div class="ln mint" id="res" style="position:relative;margin-top:14px;font-size:34px">→ 2013-02-28 ✓</div>
+</div>
+<div class="card" id="tlc" style="left:70px;right:70px;top:1300px;height:340px;padding:30px 44px;">
+ <div class="mono dim" style="font-size:28px;font-weight:700;letter-spacing:.08em">RECOVERY · PST</div>
+ <div class="row" id="t1" style="top:95px"><div class="mono coral" style="font-size:38px;font-weight:800">28 Feb 4:00 PM</div><div style="font-size:40px;font-weight:800">bug hits</div></div>
+ <div class="row" id="t2" style="top:170px"><div class="mono mint" style="font-size:38px;font-weight:800">1 Mar 2:15 AM</div><div style="font-size:40px;font-weight:800">all healthy</div></div>
+ <div class="row" id="t3" style="top:245px"><div class="dim" style="font-size:38px;font-weight:700">total</div><div class="mono lil" id="h34" style="font-size:60px;font-weight:900">~34 h</div></div>
+</div>
+
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+const q = s => "#s5 " + s;
+const O = 42.138;
+
+const slam = (s, t) => tl.fromTo(q(s), {opacity:0, scale:1.35, y:30}, {opacity:1, scale:1, y:0, duration:0.38, ease:"back.out(2.2)"}, t-O);
+const rise = (s, t, d) => tl.fromTo(q(s), {opacity:0, y:80}, {opacity:1, y:0, duration:d||0.45, ease:"power3.out"}, t-O);
+const drop = (s, t) => tl.fromTo(q(s), {opacity:0, y:-120, scale:0.9}, {opacity:1, y:0, scale:1, duration:0.5, ease:"back.out(1.8)"}, t-O);
+const pop = (s, t) => tl.fromTo(q(s), {opacity:0, scale:0.3}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2.4)"}, t-O);
+const type = (s, t, st) => tl.fromTo(q(s + " .ch"), {opacity:0}, {opacity:1, duration:0.01, stagger:st||0.03}, t-O);
+const sweep = (s, t) => tl.fromTo(q(s), {scaleX:0}, {scaleX:1, duration:0.35, ease:"power2.inOut"}, t-O);
+const shake = (s, t, n) => tl.fromTo(q(s), {x:0}, {x:-14, duration:0.06, yoyo:true, repeat:n||5, ease:"none", immediateRender:false}, t-O);
+const fade = (s, t, to) => tl.fromTo(q(s), {opacity:1}, {opacity:to===undefined?0.25:to, duration:0.3, immediateRender:false}, t-O);
+const zoomc = (s, t, sc) => tl.fromTo(q(s), {scale:1}, {scale:sc||1.25, duration:0.35, ease:"back.out(2)", immediateRender:false}, t-O);
+const bad = (s, t) => tl.fromTo(q(s), {backgroundColor:"#1A2130", borderColor:"#3A4660", color:"#E6EAF2"}, {backgroundColor:"#2A1719", borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.25, immediateRender:false}, t-O);
+
+
+tl.fromTo(q("#big"), {opacity:0, scale:2}, {opacity:1, scale:1, duration:0.45, ease:"back.out(1.8)"}, 42.18-O);
+rise("#nx", 43.52); drop("#err", 44.3); type("#e1", 44.6, 0.02); shake("#err", 45.6, 4);
+pop("#k1", 46.42); pop("#k2", 47.73);
+fade("#big", 48.9, 0.3); fade("#err", 48.9, 0.3); fade("#k1", 48.9, 0.3); fade("#k2", 48.9, 0.3); fade("#nx", 48.9, 0.3);
+slam("#fx", 48.95); drop("#diff", 49.66); type("#dm", 50.0, 0.02); type("#dp", 50.8, 0.02); pop("#res", 51.6);
+drop("#tlc", 52.23); rise("#t1", 52.5); rise("#t2", 52.99);
+rise("#t3", 54.6); tl.fromTo(q("#h34"), {scale:1}, {scale:1.3, duration:0.35, ease:"back.out(2)", immediateRender:false}, 54.93-O);
+
+tl.fromTo(q(".bg"), {scale:1}, {scale:1.08, duration:14.387, ease:"none"}, 0);
+window.__timelines["s5"] = tl;
+})();
+</script>
+</template>

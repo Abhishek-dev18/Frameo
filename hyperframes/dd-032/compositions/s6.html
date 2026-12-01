@@ -1,0 +1,72 @@
+<template>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/JetBrainsMono.ttf') format('truetype');font-weight:100 800;}
+#s6{position:absolute;inset:0;overflow:hidden;font-family:'Inter',sans-serif;color:#F3F5F9;}
+#s6 *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}
+#s6 .bg{position:absolute;inset:0;background:radial-gradient(900px 900px at 50% 40%, #1A2233 0%, #0B0D12 70%);}
+#s6 .card{position:absolute;background:#141922;border:2px solid #273042;border-radius:34px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.4);}
+#s6 .h{position:absolute;left:70px;right:70px;font-weight:900;letter-spacing:-0.04em;line-height:1.04;}
+#s6 .tag{position:absolute;left:70px;font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:#C4A7FF;}
+#s6 .mint{color:#4ADE80;} #s6 .coral{color:#FF6B5B;} #s6 .lil{color:#C4A7FF;} #s6 .dim{color:#8A94A8;} #s6 .str{color:#FFD58A;}
+#s6 .note{position:absolute;left:70px;right:70px;font-family:'JetBrains Mono',monospace;font-size:28px;color:#8A94A8;text-align:center;}
+#s6 .chip{position:absolute;padding:20px 30px;border-radius:24px;font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:800;white-space:nowrap;}
+#s6 .chip.g{background:#14261C;border:2px solid #4ADE80;color:#4ADE80;}
+#s6 .chip.r{background:#2A1719;border:2px solid #FF6B5B;color:#FF6B5B;}
+#s6 .chip.l{background:#1E1A2E;border:2px solid #C4A7FF;color:#C4A7FF;}
+#s6 .chip.n{background:#1A2130;border:2px solid #3A4660;color:#E6EAF2;}
+#s6 .mono{font-family:'JetBrains Mono',monospace;}
+#s6 .ln{white-space:pre;font-family:'JetBrains Mono',monospace;font-size:36px;line-height:1.6;font-weight:600;}
+#s6 .ch{opacity:0;}
+#s6 .strike{position:absolute;left:-6px;right:-6px;top:50%;height:8px;margin-top:-4px;background:#FF6B5B;border-radius:4px;transform-origin:left center;}
+#s6 .hl{position:absolute;left:-4px;right:-4px;top:0;bottom:0;background:rgba(255,107,91,.22);border-bottom:5px solid #FF6B5B;border-radius:8px;transform-origin:left center;}
+#s6 .node{position:absolute;border-radius:30px;background:#1A2130;border:3px solid #3A4660;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;color:#E6EAF2;text-align:center;}
+#s6 .node small{font-size:28px;font-weight:700;color:#8A94A8;margin-top:6px;}
+#s6 .row{position:absolute;left:44px;right:44px;display:flex;justify-content:space-between;align-items:center;}
+#s6 .rel{position:relative;display:inline-block;}
+#s6 .arrow{position:absolute;height:8px;border-radius:4px;background:#3A4660;transform-origin:left center;}
+</style>
+<div id="s6" data-composition-id="s6" data-width="1080" data-height="1920" data-duration="8.192">
+<div class="bg"></div>
+
+<div class="tag" style="top:220px">LESSON</div>
+<div class="h mint" id="lw" style="top:270px;font-size:230px;text-align:center;text-shadow:0 0 70px rgba(74,222,128,.35)">DATES</div>
+<div class="h" id="ls" style="top:520px;font-size:64px;text-align:center">aren't just numbers</div>
+<div class="card" id="l1" style="left:70px;right:70px;top:680px;height:150px;"><div style="position:absolute;left:44px;top:42px;font-size:54px;font-weight:900"><span class="coral">✗</span> <span class="rel mono" style="font-size:50px">year + 1<span class="strike" id="sk"></span></span> <span class="dim" style="font-size:40px">by hand</span></div></div>
+<div class="card" id="l2" style="left:70px;right:70px;top:860px;height:150px;"><div style="position:absolute;left:44px;top:42px;font-size:54px;font-weight:900"><span class="mint">✓</span> use a date library</div></div>
+<div class="card" id="l3" style="left:70px;right:70px;top:1040px;height:150px;"><div style="position:absolute;left:44px;top:42px;font-size:54px;font-weight:900"><span class="mint">✓</span> test <span class="mono lil">29 Feb</span></div></div>
+<div id="fol" style="position:absolute;left:70px;right:70px;top:1280px;height:240px;border-radius:34px;background:#4ADE80;box-shadow:0 40px 90px rgba(74,222,128,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0B0D12">
+ <div style="font-size:84px;font-weight:900;letter-spacing:-0.03em">Follow</div>
+ <div style="font-size:60px;font-weight:900;letter-spacing:.04em">DEBUG DIARIES</div>
+</div>
+<div class="note" id="src" style="top:1600px">src: Microsoft Azure post-mortem (Bill Laing, 9 Mar 2012) · InfoQ<br>code on screen simplified &amp; illustrative</div>
+
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+const q = s => "#s6 " + s;
+const O = 56.525;
+
+const slam = (s, t) => tl.fromTo(q(s), {opacity:0, scale:1.35, y:30}, {opacity:1, scale:1, y:0, duration:0.38, ease:"back.out(2.2)"}, t-O);
+const rise = (s, t, d) => tl.fromTo(q(s), {opacity:0, y:80}, {opacity:1, y:0, duration:d||0.45, ease:"power3.out"}, t-O);
+const drop = (s, t) => tl.fromTo(q(s), {opacity:0, y:-120, scale:0.9}, {opacity:1, y:0, scale:1, duration:0.5, ease:"back.out(1.8)"}, t-O);
+const pop = (s, t) => tl.fromTo(q(s), {opacity:0, scale:0.3}, {opacity:1, scale:1, duration:0.4, ease:"back.out(2.4)"}, t-O);
+const type = (s, t, st) => tl.fromTo(q(s + " .ch"), {opacity:0}, {opacity:1, duration:0.01, stagger:st||0.03}, t-O);
+const sweep = (s, t) => tl.fromTo(q(s), {scaleX:0}, {scaleX:1, duration:0.35, ease:"power2.inOut"}, t-O);
+const shake = (s, t, n) => tl.fromTo(q(s), {x:0}, {x:-14, duration:0.06, yoyo:true, repeat:n||5, ease:"none", immediateRender:false}, t-O);
+const fade = (s, t, to) => tl.fromTo(q(s), {opacity:1}, {opacity:to===undefined?0.25:to, duration:0.3, immediateRender:false}, t-O);
+const zoomc = (s, t, sc) => tl.fromTo(q(s), {scale:1}, {scale:sc||1.25, duration:0.35, ease:"back.out(2)", immediateRender:false}, t-O);
+const bad = (s, t) => tl.fromTo(q(s), {backgroundColor:"#1A2130", borderColor:"#3A4660", color:"#E6EAF2"}, {backgroundColor:"#2A1719", borderColor:"#FF6B5B", color:"#FF6B5B", duration:0.25, immediateRender:false}, t-O);
+
+
+tl.fromTo(q("#lw"), {opacity:0, scale:2.4}, {opacity:1, scale:1, duration:0.5, ease:"back.out(1.6)"}, 56.56-O);
+rise("#ls", 57.0); drop("#l1", 57.27); sweep("#sk", 58.4); drop("#l2", 59.44); drop("#l3", 60.97);
+tl.fromTo(q("#fol"), {opacity:0, scale:0.4, y:100}, {opacity:1, scale:1, y:0, duration:0.55, ease:"back.out(2)"}, 62.65-O);
+rise("#src", 59.9);
+
+tl.fromTo(q(".bg"), {scale:1}, {scale:1.08, duration:8.192, ease:"none"}, 0);
+window.__timelines["s6"] = tl;
+})();
+</script>
+</template>
