@@ -1,0 +1,11 @@
+पिछले quiz का answer — B! IP और global rate limiting, क्योंकि spraying हर account पर बस एक try करता है. आज — MFA, 2FA और टू-स्टेप verification. क्या ये तीनों same हैं?
+---
+Factor मतलब proof की category. कुछ जो आप जानते हो, कुछ जो आपके पास है, या कुछ जो आप हो. MFA मतलब, दो या ज़्यादा अलग categories.
+---
+Office lobby सोचो. Priya gate पर PIN बताती है, फिर badge लगाती है. एक जानती है, एक पास है. दो अलग factors — ये 2FA है, MFA का ही एक case.
+---
+अब दूसरा gate. पहले PIN, फिर guard पूछता है, पहले pet का नाम? दो steps हैं, पर दोनों जानने वाले. ये टू-स्टेप verification है, MFA नहीं.
+---
+Real apps में, password के बाद authenticator app का code, ये असली 2FA है. पर password के बाद security question, बस दो steps, factor एक ही.
+---
+Clearance check! बैज plus fingerprint — A, 2FA, या B, सिर्फ टू-स्टेप verification? Answer next reel में. Follow करो Debug Diaries.
