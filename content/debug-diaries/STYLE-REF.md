@@ -327,8 +327,16 @@ Streamlines on warm paper computed from a field. Use for traffic flows crossing 
 
 ---
 
+## 5b. Script structure (researched 2 Dec 2026: front-load stakes, open loop on the "why", a beat every 5–8 s)
+1. HOOK 0–3 s: famous name + stakes + unanswered question. 2. IMPACT 3–10 s: what users saw, date, one sourced number.
+3. SYSTEM + COMPONENTS 10–20 s: only the 2–3 parts the bug touches. 4. INVESTIGATION 20–32 s: wrong guess → clue.
+5. ROOT CAUSE + FIX 32–45 s: the "why" answered, fix on screen. 6. LESSON 45–52 s: echo the hook, short follow line.
+About 50–55 s. Sources: quso.ai Shorts retention research (508K Shorts), prepublish.ai Shorts retention guide,
+Shortzly storytelling structures (open loop, stacked micro-payoffs).
+
 ## 6. Rotation log (append one row per daily episode; newest last)
 
 | Ep | Date | Topic | Story shape | Style (slug) | Why |
 |---|---|---|---|---|---|
 | 020–032 | Nov 2026 | various | — | HyperFrames house look | old fixed look (reason for this file) |
+| 034 | 2 Dec 2026 | GitHub 43 s partition → 24 h degraded (Oct 2018) | data travelling between regions, a cut link, split copies | Circuit Board (circuit-board) | traces = replication/links, the cut trace = the one red fault, stranded pulses = unreplicated writes |

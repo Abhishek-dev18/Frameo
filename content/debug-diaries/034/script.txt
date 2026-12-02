@@ -1,0 +1,11 @@
+GitHub का network सिर्फ़ तैंतालीस seconds के लिए टूटा, और site पूरे एक दिन बिगड़ी रही. आख़िर कैसे?
+---
+October 2018. Webhooks deliver नहीं हुए, Pages builds रुक गए, और कई जगह पुराना data दिख रहा था. चौबीस घंटे से ज़्यादा degraded service.
+---
+System समझो. East Coast में primary database, जहाँ हर write जाता है. West Coast में उसकी copies. और बीच में Orchestrator, जो primary गिरे तो नया primary चुन लेता है.
+---
+Maintenance में एक optical link बदला गया, और East कुछ seconds के लिए कट गया. Orchestrator ने West को primary बना दिया. पर East के कुछ writes, West तक पहुँचे ही नहीं थे.
+---
+अब दोनों तरफ़ अलग data था, वापस switch करना safe नहीं था. तो team ने speed से ऊपर data integrity चुनी. Backups से restore किया, और बचे writes हाथ से मिलाए.
+---
+Lesson: automatic failover को region पार करने से पहले रोको. तैंतालीस seconds, पूरा एक दिन. Follow करो Debug Diaries.
