@@ -2,7 +2,7 @@
 
 | Slot | Book | Last EP done |
 |---|---|---|
-| A | Atomic Habits (sketchnote) | 3 |
+| A | Atomic Habits (sketchnote) | 4 |
 | B | The Psychology of Money (risograph) | 3 |
 | C | Ikigai (ink-wash) | 3 |
 | D | Thinking, Fast and Slow (chalkboard) | 3 |
@@ -25,3 +25,4 @@
 - 2026-12-01 · C · Ikigai EP03/12 "No retirement, stay active: retire from a job, not from life" (book's "no word for retire" claim corrected: intai/teinen exist; ~half of Japanese 65–69 still work) (ink-wash, kit-ikigai reused, 56.0 s)
 - 2026-12-01 · D · EP03/30 · Thinking, Fast and Slow "The lazy controller: the bat & ball puzzle" (Rs 110 version; fast answer Rs 10, right answer Rs 5; Frederick 2005: over half at Harvard/MIT/Princeton gave the fast answer; System 2 signs off without checking) (chalkboard, kit-thinking reused, 56.2 s) · OnePage-ThinkingFastSlow-EP03.mp4
 - 2026-12-01 · E · Rich Dad Poor Dad EP03/12 "Financial literacy: asset vs liability" (Kiyosaki's cash-flow definition: money into vs out of your pocket; rent-vs-EMI example; other side: accounting definition differs, a bike that gets you to work isn't wasted) (midcentury-toon, kit-richdad reused, 67.0 s)
+- 2026-12-02 · A · Atomic Habits EP04/20 "Identity-based habits: 'I am a reader' vs 'I have to finish this book'" (wedding-sweets hook: "on a diet" vs "I don't eat sweets"; three rings results/habits/identity; every action is a vote, catch: "weak at maths" collects votes too) (sketchnote, kit-atomic reused, 64.1 s)
