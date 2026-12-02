@@ -1,0 +1,11 @@
+November 2020, Thanksgiving से एक दिन पहले. AWS के US East region में Kinesis, यानी real-time data stream service, अचानक errors देने लगी. CloudWatch और Cognito भी साथ में लड़खड़ा गए.
+---
+Engineers ने देखा, उसी सुबह front-end fleet में नए servers जोड़े गए थे. पहला शक उन्हीं पर गया. पर असली वजह कहीं और छुपी थी.
+---
+Root cause: हर front-end server, fleet के हर दूसरे server के लिए एक OS thread बनाता है. Servers बढ़े, तो threads बढ़े, और पूरा fleet operating system की maximum thread limit पार कर गया.
+---
+Limit पार होते ही shard map का cache बन ही नहीं पाया. Front-end को पता ही नहीं था कि data किस back-end को भेजे. और requests fail होने लगीं.
+---
+Fix: पूरे fleet को धीरे धीरे restart किया, एक घंटे में बस कुछ सौ servers. रात तक Kinesis normal हुआ. आगे के लिए बड़े servers, और thread count पर alarms.
+---
+Lesson: scale करना भी system तोड़ सकता है. Hidden limits, जैसे threads, को भी monitor करो. Follow करो Debug Diaries.
