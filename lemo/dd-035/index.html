@@ -1,0 +1,421 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 035 · Wrong Column</title>
+<style>
+@font-face{font-family:'Inter';src:url(fonts/Inter.ttf);font-weight:100 900;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Debug Diaries #035 "Wrong Column" — Atlassian cloud outage, 5 Apr 2022 (07:38–08:01 UTC): a maintenance script meant to
+// delete the legacy "Insight – Asset Management" app was fed whole-site IDs instead of app IDs; the API accepted both
+// without checking the type → 883 sites / 775 customers deleted (Jira, Confluence, Opsgenie, Statuspage, Access);
+// staging lacked those IDs so tests passed; deleted customers couldn't file a priority ticket (needs a valid site URL);
+// restored from backups in multi-step batches, all back by 18 Apr (up to 14 days); no customer lost > 5 min of data.
+// Bug type: destructive API without input-type validation (hard delete). Style: Lemo-Opuscar spreadsheet (portrait).
+// Source: Atlassian Post-Incident Review on the April 2022 outage. Customer names, IDs and the sheet are illustrative.
+// Script structure v2 (you-hook → stakes → follow one ID → break + wrong guess → cause + twist + fix → takeaway).
+const W = 1080, H = 1920, DUR = 67.6;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const UI = "'Inter',sans-serif";
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const eio = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const eo = t => 1 - Math.pow(1 - t, 3);
+const hash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// ---------------- palette (office conditional-format colours) ----------------
+const INK = '#17120a', AMBER = '#ffb21f', OK = '#b8f25a', OK_INK = '#2c4a00', NO = '#e8382d', NO_INK = '#fff1ee';
+const IND = '#2a2f6c', NOTE = '#fff4c7', HEAD = '#ecebe6', SHELL = '#dcdbd5', SHELL2 = '#f1f0eb', REF = '#2f6fe0';
+
+// ---------------- chrome (portrait) ----------------
+const TITLE_H = 46, TOOL_H = 54, FBAR_H = 78, ROWH_W = 58, TABS_H = 50, STAT_H = 40;
+const SHEET_B = H - TABS_H - STAT_H;
+const RH = 38;
+
+// ---------------- columns (world px at 100 %) ----------------
+const COLS = [
+  { k: 'n', h: '#', w: 46 }, { k: 'cust', h: 'CUSTOMER', w: 196 }, { k: 'id', h: 'ID', w: 168 }, { k: 'type', h: 'ID TYPE', w: 124, hidden: true },
+  { k: 'app', h: 'APP', w: 130 }, { k: 'script', h: 'SCRIPT', w: 110 }, { k: 'api', h: 'API', w: 132 }, { k: 'status', h: 'STATUS', w: 150 },
+  { k: 'support', h: 'SUPPORT', w: 140 }, { k: 'restore', h: 'RESTORE', w: 150 },
+];
+for (let q = 0; q < 6; q++) COLS.push({ k: 'x' + q, h: '', w: 130 });
+const NC = COLS.length, CI = {}; COLS.forEach((c, i) => CI[c.k] = i);
+const colName = i => String.fromCharCode(65 + i);
+
+// ---------------- rows ----------------
+const R_DASH = 1, R_HEAD = 5, R0 = 6, NROWS = 40, R_MORE = R0 + NROWS, YOU = R0 + 8;
+const R_STAGE = R_MORE + 2;                               // merged stage block rows
+const NAMES = ['acme-labs', 'bluefin-io', 'orbit-hq', 'kite-works', 'nimbus-co', 'pixelfox', 'redwood-dev', 'tandem-ai', 'your-team', 'zenpay', 'quartz-ops', 'lumen-studio',
+  'harbor-tech', 'cobalt-crm', 'atlas-retail', 'mosaic-hr', 'ember-games', 'polar-data', 'sprout-edu', 'vector-bank', 'delta-logix', 'fern-health', 'granite-sys', 'helio-fin',
+  'iris-media', 'jade-travel', 'koda-ship', 'lotus-care', 'maple-soft', 'nova-print', 'onyx-legal', 'peak-energy', 'quill-books', 'rivet-auto', 'saffron-eat', 'tidal-ops',
+  'umber-labs', 'vivid-ads', 'willow-ngo', 'yonder-xp'];
+const idOf = j => { const h = Math.floor(hash(j, 7) * 0xffff).toString(16).padStart(4, '0'); return 'site-' + h; };
+
+// ---------------- phrase times (tighten.py) ----------------
+const T = {
+  open0: 0.1, open1: 1.2, enter: 1.5, jira: 2.47, conf: 3.55, tick: 4.53, pull: 5.62, why0: 7.0, why1: 7.9,
+  april: 9.21, n883: 10.95, sweep883: 11.1, morning: 14.98, cust: 16.72, days: 17.4,
+  undo: 19.6, team: 21.19, app: 22.56, insight: 23.47, script: 25.4, api: 28.42, del: 30.98,
+  bad: 33.59, site: 35.37, hack: 36.86, no: 38.48, check: 39.0, unhide: 39.6, staging: 42.27, pass: 44.29,
+  twist: 45.71, supp: 47.0, gone: 49.71, fix: 51.21, restore: 51.98, lost: 54.96,
+  lesson: 57.7, soft: 58.43, soft2: 60.04, hackno: 61.44, col: 62.63, days14: 63.97, follow: 65.02,
+};
+const EV = [];
+
+// ---------------- layout: hidden ID TYPE column opens at the unhide ----------------
+const CX = new Float64Array(NC + 1), CW = new Float64Array(NC);
+function layout(t) { let x = 0; for (let i = 0; i < NC; i++) { let w = COLS[i].w; if (COLS[i].hidden) w *= eio(seg(t, T.unhide, T.unhide + 0.6)); CW[i] = w; CX[i] = x; x += w; } CX[NC] = x; }
+const colX = i => i >= NC ? CX[NC] + (i - NC) * 130 : CX[Math.max(0, i)];
+const colMid = k => colX(CI[k]) + CW[CI[k]] / 2;
+
+// ---------------- camera: keys [t, worldX(fn), worldY(row), z] ----------------
+const at = (k, r) => [() => colMid(k), r];
+const span = (k0, k1, r) => [() => (colX(CI[k0]) + colX(CI[k1] + 1)) / 2, r];
+const CK = [
+  [0, span('cust', 'status', 2.6), 1.12], [5.4, span('cust', 'status', 2.6), 1.16],
+  [6.6, span('n', 'status', 16), 1.0], [9.0, span('n', 'status', 18), 1.02],
+  [9.9, span('n', 'status', R_STAGE + 4), 1.0], [19.2, span('n', 'status', R_STAGE + 4), 1.04],
+  [20.0, at('cust', YOU + 0.5), 2.2], [22.3, at('id', YOU + 0.5), 2.2], [23.4, at('app', YOU + 0.5), 2.2], [25.2, at('app', YOU + 0.5), 2.2],
+  [26.0, at('script', YOU + 0.5), 2.2], [28.2, at('script', YOU + 0.5), 2.2], [29.0, at('api', YOU + 0.5), 2.2], [30.8, at('api', YOU + 0.5), 2.2],
+  [31.6, at('status', YOU + 0.5), 1.9], [32.4, span('n', 'status', YOU + 6), 1.0], [33.3, span('n', 'status', YOU + 6), 1.0],
+  [34.0, at('id', YOU + 0.5), 2.5], [36.6, at('id', YOU + 1.5), 2.3], [38.9, at('id', YOU + 1.5), 2.3],
+  [39.5, at('type', 8), 1.45], [41.6, span('n', 'status', 14), 0.9], [42.4, span('n', 'status', R_STAGE + 3), 0.95], [45.3, span('n', 'status', R_STAGE + 3), 0.96],
+  [46.2, at('support', YOU + 0.5), 1.9], [49.3, at('support', YOU + 0.5), 2.0], [50.4, span('id', 'restore', YOU + 8), 0.9], [54.6, span('id', 'restore', YOU + 10), 0.88],
+  [55.6, span('n', 'status', R_STAGE + 3), 0.95], [57.2, span('n', 'status', R_STAGE + 3), 0.96],
+  [58.0, span('n', 'status', R_STAGE + 4), 0.96], [DUR, span('n', 'status', R_STAGE + 4), 0.98],
+];
+let CAM, VCX, VCY, SHEET_Y, VW, VH;
+function camera(t) {
+  let q = 0; while (q < CK.length - 2 && t > CK[q + 1][0]) q++;
+  const A = CK[q], B = CK[q + 1], u = eio(seg(t, A[0], B[0]));
+  const ax = A[1][0](), ay = A[1][1] * RH, bx = B[1][0](), by = B[1][1] * RH;
+  return { x: lerp(ax, bx, u), y: lerp(ay, by, u), z: Math.exp(lerp(Math.log(A[2]), Math.log(B[2]), u)) };
+}
+const X = wx => VCX + (wx - CAM.x) * CAM.z, Y = wy => VCY + (wy - CAM.y) * CAM.z;
+const XC = i => Math.round(X(colX(i))), YR = j => Math.round(Y(j * RH));
+
+// ---------------- helpers ----------------
+const rect = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
+function text(s, x, y, font, col, align = 'left', base = 'middle') { g.font = font; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+const line = (x1, y1, x2, y2, col, w = 1) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+const tw = (s, font) => { g.font = font; return g.measureText(s).width; };
+function typed(s, t, a, b) { if (t < a) return ''; if (t >= b) return s; return s.slice(0, Math.floor(seg(t, a, b) * s.length + 1e-6)); }
+function addKeys(s, a, b) { for (let q = 0; q < s.length; q++) EV.push({ t: +(a + (b - a) * q / s.length).toFixed(4), type: 'key' }); }
+const pop = (t, t0, d = 0.22, amt = 0.3) => t >= t0 && t < t0 + d ? 1 + amt * (1 - (t - t0) / d) : 1;
+const flashA = (t, t0) => t >= t0 && t < t0 + 0.14 ? (1 - (t - t0) / 0.14) * 0.8 : 0;
+
+// ---------------- list cell contents over time ----------------
+const rowDelay = j => (j - R0) * 0.045 + hash(j, 3) * 0.05;
+function cellAt(i, j, t) {     // → {val, fill, ink, bold, flash}
+  const k = COLS[i].k;
+  if (j === R_HEAD) return COLS[i].h ? { val: COLS[i].h, fill: k === 'type' ? (t > T.unhide ? '#ffd2cc' : HEAD) : HEAD, ink: k === 'type' ? NO : '#3a3a34', bold: true } : null;
+  if (j < R0 || j >= R0 + NROWS) return null;
+  const you = j === YOU, n = j - R0;
+  const replay = t >= T.undo;                                   // after the ctrl-Z, the run is replayed for one ID
+  if (k === 'n') return { val: String(n + 1), ink: '#9a9a94' };
+  if (k === 'cust') return { val: NAMES[n], ink: you ? INK : '#55554f', bold: you };
+  if (k === 'id') {
+    const bad = t >= T.bad;
+    return { val: idOf(j), ink: bad ? NO_INK : '#55554f', fill: bad ? NO : null, bold: you, flash: bad ? flashA(t, T.bad + rowDelay(j) * 0.5) : 0 };
+  }
+  if (k === 'type') { if (t < T.unhide + 0.2) return { val: '####', ink: '#55554f' }; const tr = T.unhide + 0.5 + rowDelay(j) * 0.6; return t >= tr ? { val: 'SITE', fill: NO, ink: NO_INK, bold: true, flash: flashA(t, tr) } : { val: '##', ink: '#55554f' }; }
+  if (k === 'app') { const tr = you ? T.insight : T.insight + 0.2 + rowDelay(j) * 0.3; return replay && t >= tr ? { val: 'Insight', ink: '#3a3a34', fill: '#dfe6f3', flash: you ? flashA(t, tr) : 0 } : null; }
+  if (k === 'script') { const tr = you ? T.script + 0.9 : T.script + 1.1 + rowDelay(j) * 0.3; return replay && t >= tr ? { val: 'RUN', ink: '#3a3a34', fill: '#fff09a', flash: you ? flashA(t, tr) : 0 } : null; }
+  if (k === 'api') { const tr = you ? T.api + 0.8 : T.api + 1.0 + rowDelay(j) * 0.3; return replay && t >= tr ? { val: 'DELETE', ink: '#fff', fill: IND, bold: true, flash: you ? flashA(t, tr) : 0 } : null; }
+  if (k === 'status') {
+    // first act: every row is already gone; after the undo the delete is replayed and sweeps down from your row
+    const tr = !replay ? T.pull + 0.1 + rowDelay(j) : (you ? T.del + 0.5 : T.del + 0.9 + Math.abs(j - YOU) * 0.04);
+    if (replay && t < T.undo + 0.4 && !you) return null;
+    if (t >= tr && (replay ? t >= T.del : true)) return { val: replay ? 'DELETED' : '#REF!', fill: NO, ink: NO_INK, bold: true, flash: flashA(t, tr) };
+    return null;
+  }
+  if (k === 'support') { const tr = you ? T.gone : T.gone + 0.3 + rowDelay(j) * 0.7; if (t >= T.supp && t < tr && you) return { val: '…', ink: '#55554f' }; return t >= tr ? { val: '#REF!', fill: NO, ink: NO_INK, bold: true, flash: flashA(t, tr) } : null; }
+  if (k === 'restore') { const tr = T.restore + 0.2 + n * 0.075; return t >= tr ? { val: 'RESTORED', fill: OK, ink: OK_INK, bold: true, flash: flashA(t, tr) } : null; }
+  return null;
+}
+for (let j = R0; j < R0 + NROWS; j++) EV.push({ t: +(T.restore + 0.2 + (j - R0) * 0.075).toFixed(3), type: 'paint', p: (j - R0) / NROWS });
+for (let j = R0; j < R0 + NROWS; j++) EV.push({ t: +(T.unhide + 0.5 + rowDelay(j) * 0.6).toFixed(3), type: 'paintbad', p: (j - R0) / NROWS });
+for (let j = R0; j < R0 + NROWS; j += 2) EV.push({ t: +(T.del + 0.9 + Math.abs(j - YOU) * 0.04).toFixed(3), type: 'paintbad', p: Math.abs(j - YOU) / NROWS });
+
+// ---------------- merged cells: [c0key, c1key, r0, r1, draw(t, x, y, w, h, z)] ----------------
+function mbox(c0, c1, r0, r1) { const x = XC(CI[c0]), y = YR(r0); return [x, y, XC(CI[c1] + 1) - x, YR(r1 + 1) - y]; }
+function cellBox(x, y, w, h, fill, border = INK, lw = 2) { rect(x, y, w, h, fill); g.lineWidth = lw; g.strokeStyle = border; g.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+function merged(t) {
+  const z = CAM.z;
+  // dashboard (act 1)
+  if (t < 9.6) {
+    const D = [['JIRA', 'cust', 'id', T.jira], ['CONFLUENCE', 'app', 'script', T.conf], ['TICKETS', 'api', 'status', T.tick]];
+    for (const [lab, a, b, tg] of D) {
+      const [x, y, w, h] = mbox(a, b, R_DASH, R_DASH + 2);
+      const gone = t >= tg;
+      cellBox(x, y, w, h, gone ? NO : '#ffffff', INK, 2);
+      text(lab, x + w / 2, y + h * 0.27, `700 ${15 * z}px ${UI}`, gone ? NO_INK : '#55554f', 'center');
+      const s = pop(t, tg, 0.25, 0.35);
+      text(gone ? '#REF!' : (t >= T.enter ? 'open ✓' : ''), x + w / 2, y + h * 0.64, `800 ${26 * z * s}px ${UI}`, gone ? '#fff' : '#3f8a00', 'center');
+      if (gone && t - tg < 0.14) rect(x, y, w, h, `rgba(255,255,255,${(1 - (t - tg) / 0.14) * 0.8})`);
+    }
+  }
+  // "… 843 more rows" row under the list
+  { const [x, y, w, h] = mbox('n', 'restore', R_MORE, R_MORE); cellBox(x, y, w, h, '#f6f5f0', '#9a9a94', 1.5); text(`+ 843 more rows  ·  883 sites  ·  775 customers`, x + 16 * z, y + h / 2, `600 ${13 * z}px ${UI}`, '#55554f'); }
+  // the stage block below the list: acts change what it holds
+  const S = (c0, c1, r0, r1) => mbox(c0, c1, R_STAGE + r0, R_STAGE + r1);
+  if (t >= T.april - 0.2 && t < T.undo) {
+    let [x, y, w, h] = S('n', 'status', 0, 1); cellBox(x, y, w, h, '#ffffff'); text('5 APRIL 2022  ·  07:38 UTC', x + w / 2, y + h / 2, `700 ${24 * z}px ${UI}`, INK, 'center');
+    if (t >= T.n883 - 0.1) {
+      [x, y, w, h] = S('n', 'status', 2, 5); cellBox(x, y, w, h, NO, INK, 3);
+      const n = Math.round(883 * eo(seg(t, T.n883, T.morning - 0.6)));
+      text(String(n), x + w / 2, y + h * 0.42, `900 ${92 * z * pop(t, T.morning - 0.6, 0.25, 0.2)}px ${UI}`, '#fff', 'center');
+      text('CLOUD SITES DELETED', x + w / 2, y + h * 0.8, `700 ${20 * z}px ${UI}`, NO_INK, 'center');
+    }
+    if (t >= T.cust) { [x, y, w, h] = S('n', 'cust', 6, 7); cellBox(x, y, w, h, '#ffffff'); text('775 CUSTOMERS', x + w / 2, y + h / 2, `800 ${20 * z * pop(t, T.cust)}px ${UI}`, INK, 'center'); }
+    if (t >= T.days) { [x, y, w, h] = S('id', 'status', 6, 7); cellBox(x, y, w, h, AMBER); text('SOME WAITED UP TO 14 DAYS', x + w / 2, y + h / 2, `800 ${20 * z * pop(t, T.days)}px ${UI}`, INK, 'center'); }
+  }
+  // act 4: the wrong guess and the staging table
+  if (t >= T.hack && t < T.twist) {
+    let [x, y, w, h] = S('n', 'cust', 0, 2);
+    if (t < T.check + 0.6) {   // shown near the ID during the zoom
+      const [ix, iy, iw, ih] = mbox('app', 'app', YOU + 2, YOU + 3);
+      cellBox(ix, iy, iw, ih, '#fff7d6', INK, 2);
+      text('HACK?', ix + iw / 2, iy + ih / 2, `800 ${24 * z * pop(t, T.hack)}px ${UI}`, INK, 'center');
+      if (t >= T.no) { const k = eo(seg(t, T.no, T.no + 0.25)); line(ix + 10, iy + ih / 2, ix + 10 + (iw - 20) * k, iy + ih / 2, NO, 5 * z / 2); }
+      if (t >= T.no + 0.3) { const [nx, ny, nw, nh] = mbox('id', 'id', YOU + 2, YOU + 3); cellBox(nx, ny, nw, nh, '#ffffff', INK, 2); text('no type check', nx + nw / 2, ny + nh / 2, `700 ${14 * z}px ${UI}`, NO, 'center'); }
+    }
+    if (t >= T.staging - 0.3) {
+      [x, y, w, h] = S('n', 'status', 0, 0); cellBox(x, y, w, h, '#ececf8', INK, 2); text('STAGING (test copy)', x + 16 * z, y + h / 2, `700 ${16 * z}px ${UI}`, IND);
+      for (let r = 1; r <= 3; r++) {
+        [x, y, w, h] = S('n', 'cust', r, r); cellBox(x, y, w, h, '#ffffff', '#c4c3bc', 1); text('test-site-' + r, x + 12 * z, y + h / 2, `500 ${13 * z}px ${UI}`, '#55554f');
+        [x, y, w, h] = S('id', 'id', r, r); cellBox(x, y, w, h, '#ffffff', '#c4c3bc', 1); text('— not found', x + 12 * z, y + h / 2, `600 ${13 * z}px ${UI}`, '#9a9a94');
+      }
+      if (t >= T.pass) { [x, y, w, h] = S('app', 'status', 1, 3); cellBox(x, y, w, h, OK, INK, 3); text('TESTS PASS ✓', x + w / 2, y + h / 2, `900 ${34 * z * pop(t, T.pass)}px ${UI}`, OK_INK, 'center'); }
+    }
+  }
+  // act 5: data lost
+  if (t >= T.lost - 0.1 && t < T.lesson - 0.1) {
+    const [x, y, w, h] = S('n', 'status', 0, 3); cellBox(x, y, w, h, OK, INK, 3);
+    text('ALL SITES BACK BY 18 APRIL', x + w / 2, y + h * 0.32, `800 ${22 * z}px ${UI}`, OK_INK, 'center');
+    text('DATA LOST: ≤ 5 MIN', x + w / 2, y + h * 0.68, `900 ${40 * z * pop(t, T.lost)}px ${UI}`, OK_INK, 'center');
+  }
+  // act 6: the takeaway, merged cells as stage
+  if (t >= T.lesson - 0.1) {
+    let [x, y, w, h] = S('n', 'status', 0, 3); cellBox(x, y, w, h, '#ffffff', INK, 3);
+    text('LESSON', x + w / 2, y + h * 0.22, `700 ${16 * z}px ${UI}`, '#7a7a74', 'center');
+    text(typed('SOFT DELETE FIRST', t, T.soft, T.soft + 0.9), x + w / 2, y + h * 0.6, `900 ${50 * z}px ${UI}`, INK, 'center');
+    const chips = [['NOT A HACK', T.hackno, '#fff7d6', INK], ['1 WRONG COLUMN', T.col, NO, '#fff'], ['14 DAYS', T.days14, AMBER, INK]];
+    const ks = [['n', 'cust'], ['id', 'app'], ['script', 'status']];
+    chips.forEach(([s, tc, f, ink], q) => { if (t < tc) return; [x, y, w, h] = S(ks[q][0], ks[q][1], 4, 5); cellBox(x, y, w, h, f, INK, 2); text(s, x + w / 2, y + h / 2, `800 ${17 * z * pop(t, tc)}px ${UI}`, ink, 'center'); });
+    if (t >= T.follow) { [x, y, w, h] = S('n', 'status', 6, 8); cellBox(x, y, w, h, INK, INK, 2); text('FOLLOW  DEBUG DIARIES', x + w / 2, y + h / 2, `900 ${30 * z * pop(t, T.follow)}px ${UI}`, AMBER, 'center'); }
+  }
+}
+
+// ---------------- the hero: the selected cell ----------------
+const HOPS = [[T.undo + 0.3, 'cust'], [T.team - 0.6, 'id'], [T.app + 0.4, 'app'], [T.script + 0.6, 'script'], [T.api + 0.6, 'api'], [T.del + 0.4, 'status']];
+HOPS.forEach(([t]) => EV.push({ t, type: 'hop' }));
+function selBox(t) {
+  if (t < T.pull) return mbox('cust', 'id', R_DASH, R_DASH + 2);
+  if (t < T.undo) return null;
+  if (t < T.bad) { let k = HOPS[0][1]; for (const [ht, kk] of HOPS) if (t >= ht) k = kk; return mbox(k, k, YOU, YOU); }
+  if (t < T.check) return mbox('id', 'id', YOU, YOU);
+  if (t < T.staging) return mbox('type', 'type', YOU, YOU);
+  if (t >= T.twist && t < T.fix) return mbox('support', 'support', YOU, YOU);
+  return null;
+}
+function drawSelection(t) {
+  const b = selBox(t); if (!b) return; const [x, y, w, h] = b;
+  g.lineWidth = 4; g.strokeStyle = INK; g.strokeRect(x - 2, y - 2, w + 4, h + 4);
+  const o = 7; g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.strokeRect(x - o, y - o, w + 2 * o, h + 2 * o);
+  g.setLineDash([8, 6]); g.lineDashOffset = -t * 60; g.strokeStyle = AMBER; g.strokeRect(x - o, y - o, w + 2 * o, h + 2 * o); g.setLineDash([]);
+  rect(x + w - 5, y + h - 5, 11, 11, INK); g.strokeStyle = AMBER; g.lineWidth = 2; g.strokeRect(x + w - 5, y + h - 5, 11, 11);
+}
+// a cell comment on your ID: what the script expected vs what it got
+function drawIdNote(t) {
+  if (t < T.site || t >= T.check + 0.4) return;
+  const k = eo(seg(t, T.site, T.site + 0.25)), [x, y, w, h] = mbox('id', 'id', YOU, YOU), z = CAM.z;
+  const bx = x + w * 0.35, by = y - 130 * z / 2.3 - 70, bw = 400, bh = 96;
+  g.globalAlpha = k * (1 - seg(t, T.check + 0.1, T.check + 0.4));
+  line(x + w * 0.6, y, bx + 60, by + bh, INK, 1.5);
+  rect(bx, by, bw, bh, NOTE); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(bx + 0.75, by + 0.75, bw - 1.5, bh - 1.5);
+  text('expected:  app ID', bx + 18, by + 30, `600 24px ${UI}`, '#3a3a34');
+  text('got:  site ID', bx + 18, by + 66, `800 26px ${UI}`, NO);
+  g.globalAlpha = 1;
+}
+
+// ---------------- sheet ----------------
+function drawSheet(t) {
+  const z = CAM.z;
+  g.save(); g.beginPath(); g.rect(ROWH_W, SHEET_Y, VW, VH); g.clip();
+  rect(ROWH_W, SHEET_Y, VW, VH, '#ffffff');
+  const xl = CAM.x - (VCX - ROWH_W) / z, xr = CAM.x + (W - VCX) / z;
+  const j0 = Math.max(0, Math.floor((CAM.y - (VCY - SHEET_Y) / z) / RH)), j1 = Math.ceil((CAM.y + (SHEET_B - VCY) / z) / RH);
+  const fs = 14 * z, showVal = fs >= 6.5;
+  const light = new Path2D(), dark = new Path2D();
+  for (let i = 0; i < NC + 6; i++) {
+    const cw = i < NC ? CW[i] : 130; if (cw < 0.5) continue;
+    if (colX(i + 1) < xl || colX(i) > xr) continue;
+    const x = XC(i), w = XC(i + 1) - x;
+    for (let j = j0; j <= j1; j++) {
+      const y = YR(j), h = YR(j + 1) - y;
+      const c = i < NC ? cellAt(i, j, t) : null;
+      if (c && c.fill) rect(x, y, w, h, c.fill);
+      if (c && c.flash) rect(x, y, w, h, `rgba(255,255,255,${c.flash})`);
+      const p = c && c.fill ? dark : light; p.moveTo(x + w + 0.5, y); p.lineTo(x + w + 0.5, y + h); p.moveTo(x, y + h + 0.5); p.lineTo(x + w, y + h + 0.5);
+      if (showVal && c && c.val) {
+        let v = c.val; const f = `${c.bold ? 700 : 500} ${fs}px ${UI}`;
+        if (tw(v, f) > w - 8) v = w > 14 ? '#'.repeat(Math.max(1, Math.floor((w - 8) / (fs * 0.6)))) : '';
+        text(v, c.fill || i === CI.n ? x + w / 2 : x + 8 * z, y + h / 2 + 0.5, f, c.ink, c.fill || i === CI.n ? 'center' : 'left');
+      }
+    }
+  }
+  g.lineWidth = 1; g.strokeStyle = '#dad9d3'; g.stroke(light); g.strokeStyle = 'rgba(6,4,18,0.42)'; g.stroke(dark);
+  // hidden-column seam: a double line in the sheet, red once it becomes the clue
+  if (CW[CI.type] < 1.5) { const x = XC(CI.type) + 0.5, cl = seg(t, T.check - 0.4, T.check); line(x, SHEET_Y, x, SHEET_B, cl > 0 ? `rgba(232,56,45,${0.3 + 0.6 * cl})` : 'rgba(40,40,40,0.28)', 1 + 2 * cl); }
+  merged(t); drawSelection(t); drawIdNote(t);
+  // ctrl-Z flash: the sheet rewinds
+  if (t >= T.undo && t < T.undo + 0.35) rect(ROWH_W, SHEET_Y, VW, VH, `rgba(47,111,224,${0.18 * (1 - (t - T.undo) / 0.35)})`);
+  g.restore();
+}
+function drawHeaders(t) {
+  const z = CAM.z, HDR = Math.round(32 * clamp(Math.sqrt(z), 1, 1.35)), top = SHEET_Y - HDR, b = selBox(t);
+  rect(0, top, W, HDR, HEAD);
+  g.save(); g.beginPath(); g.rect(ROWH_W, top, VW, HDR); g.clip();
+  const clue = seg(t, T.check - 0.4, T.check) * (1 - seg(t, T.unhide, T.unhide + 0.4));
+  for (let i = 0; i < NC + 6; i++) {
+    const x = XC(i), w = XC(i + 1) - x;
+    if (w >= 1) {
+      const on = b && x >= b[0] - 1 && x + w <= b[0] + b[2] + 1;
+      if (on) rect(x, top, w, HDR, '#ffd98a');
+      if (w > 16) text(colName(i), x + w / 2, top + HDR / 2 + 1, `${on ? 700 : 500} 18px ${UI}`, on ? INK : '#55554f', 'center');
+      line(x + 0.5, top + 4, x + 0.5, SHEET_Y, '#c4c3bc');
+    }
+    if (i < NC && COLS[i].hidden && CW[i] < 1.5) {
+      const col = clue > 0 ? NO : '#5b5b55', lw = 1.2 + clue * 2;
+      line(x - 2, top + 3, x - 2, SHEET_Y - 1, col, lw); line(x + 3, top + 3, x + 3, SHEET_Y - 1, col, lw);
+    }
+  }
+  g.restore();
+  line(0, SHEET_Y - 0.5, W, SHEET_Y - 0.5, '#9a9a94');
+  rect(0, SHEET_Y, ROWH_W, VH, HEAD);
+  g.save(); g.beginPath(); g.rect(0, SHEET_Y, ROWH_W, VH); g.clip();
+  const j0 = Math.max(0, Math.floor((CAM.y - (VCY - SHEET_Y) / z) / RH)), j1 = Math.ceil((CAM.y + (SHEET_B - VCY) / z) / RH);
+  for (let j = j0; j <= j1; j++) {
+    const y = YR(j), h = YR(j + 1) - y, on = b && y >= b[1] - 1 && y + h <= b[1] + b[3] + 1;
+    if (on) rect(0, y, ROWH_W, h, '#ffd98a');
+    if (h > 12) text(String(j + 1), ROWH_W - 8, y + h / 2 + 1, `${on ? 700 : 500} ${Math.min(17, h - 2)}px ${UI}`, on ? INK : '#5a5a54', 'right');
+    line(6, y + 0.5, ROWH_W, y + 0.5, '#cfcec8');
+  }
+  g.restore();
+  line(ROWH_W - 0.5, top, ROWH_W - 0.5, SHEET_B, '#9a9a94');
+  rect(0, top, ROWH_W, HDR, '#e0dfd9');
+  return HDR;
+}
+
+// ---------------- the formula bar speaks the lines ----------------
+const FX = [
+  [T.open0, T.open1, '=OPEN("your-team")', 'B2', '→ open'],
+  [T.why0, T.why1, '=WHY(883 sites)', 'B7', ''],
+  [T.april - 0.1, T.april + 0.6, '=COUNT(deleted)', 'A49', '= 883'],
+  [T.undo + 0.05, T.undo + 0.55, 'Ctrl+Z  ·  back to 07:38 UTC', 'B15', ''],
+  [T.team - 0.6, T.team + 0.2, '=ID(your-team)', 'C15', ''],
+  [T.app + 0.1, T.app + 0.8, '=APP("Insight")', 'E15', '→ remove it'],
+  [T.script + 0.3, T.script + 1.1, '=SCRIPT(delete, ID)', 'F15', ''],
+  [T.api + 0.2, T.api + 1.0, '=API.DELETE(ID)', 'G15', '→ deletes whatever the ID is'],
+  [T.del + 0.1, T.del + 0.6, '=STATUS(your-team)', 'H15', '= DELETED'],
+  [T.bad - 0.1, T.bad + 0.5, '=TYPE(C15)', 'C15', '= SITE, not APP'],
+  [T.check - 0.1, T.check + 0.2, 'Unhide columns', 'D', ''],
+  [T.staging - 0.2, T.staging + 0.5, '=TEST(staging)', 'A49', '→ IDs not found → pass'],
+  [T.twist + 0.2, T.twist + 1.0, '=TICKET(site_url)', 'I15', '= #REF!  the URL was deleted'],
+  [T.fix, T.fix + 0.8, '=RESTORE(backup)', 'J15', '→ many steps per site'],
+  [T.lesson - 0.1, T.lesson + 0.6, '=SOFT_DELETE(ID)', 'A49', '→ recoverable'],
+  [T.follow, T.follow + 0.6, '@debugdiaries.io', 'A55', ''],
+];
+FX.forEach(([a, b, s]) => { addKeys(s, a, b); EV.push({ t: b + 0.08, type: 'enter' }); });
+function drawChrome(t) {
+  rect(0, 0, W, TITLE_H, SHELL);
+  for (let n = 0; n < 3; n++) { g.fillStyle = '#c6c5bf'; g.beginPath(); g.arc(22 + n * 22, TITLE_H / 2, 7, 0, 7); g.fill(); }
+  text('debug-diaries-035.sheet', 96, TITLE_H / 2 + 1, `700 19px ${UI}`, '#333');
+  text('DEBUG DIARIES · #035', W - 18, TITLE_H / 2 + 1, `800 17px ${UI}`, IND, 'right');
+  line(0, TITLE_H - 0.5, W, TITLE_H - 0.5, '#b5b4ae');
+  const ty = TITLE_H, m = ty + TOOL_H / 2; rect(0, ty, W, TOOL_H, SHELL2);
+  let x = 16; const btn = (wd, draw, on) => { if (on) { rect(x, ty + 8, wd, TOOL_H - 16, '#ffe2a3'); g.strokeStyle = '#c9a24f'; g.lineWidth = 1; g.strokeRect(x + .5, ty + 8.5, wd - 1, TOOL_H - 17); } draw(x); x += wd + 6; };
+  btn(34, a => text('↶', a + 17, m + 1, `700 24px ${UI}`, '#333', 'center'), t >= T.undo && t < T.undo + 0.5);
+  btn(34, a => text('B', a + 17, m + 1, `800 20px ${UI}`, '#222', 'center'));
+  btn(34, a => text('Σ', a + 17, m + 1, `600 20px ${UI}`, '#222', 'center'), t >= T.april - 0.1 && t < T.april + 0.7);
+  const cf = (t >= T.unhide && t < T.unhide + 2.5) || (t >= T.restore && t < T.restore + 3.5) || (t >= T.del + 0.5 && t < T.del + 2.5);
+  btn(230, a => { [INK, OK, NO, IND, AMBER].forEach((c, n) => rect(a + 10 + n * 6, m - 9, 6, 18, c)); text('Conditional format', a + 50, m + 1, `600 17px ${UI}`, '#222'); }, cf);
+  const rule = t < T.unhide ? 'Rule: #REF! / DELETED → red' : t < T.restore ? 'Rule: ID TYPE = SITE → red' : 'Rule: RESTORED → lime';
+  btn(380, a => text(rule, a + 10, m + 1, `500 17px ${UI}`, '#444'));
+  line(0, ty + TOOL_H - 0.5, W, ty + TOOL_H - 0.5, '#c8c7c1');
+  const fy = TITLE_H + TOOL_H, fm = fy + FBAR_H / 2 + 1; rect(0, fy, W, FBAR_H, '#f8f7f3');
+  let F = null; for (const f of FX) if (t >= f[0]) F = f;
+  rect(12, fy + 14, 96, FBAR_H - 28, '#fff'); g.strokeStyle = '#b3b2ac'; g.lineWidth = 1; g.strokeRect(12.5, fy + 14.5, 95, FBAR_H - 29);
+  text(F ? F[3] : 'A1', 24, fm, `700 20px ${UI}`, INK);
+  text('fx', 132, fm, `italic 700 22px ${UI}`, '#333', 'center');
+  rect(156, fy + 10, W - 168, FBAR_H - 20, '#fff'); g.strokeStyle = '#b3b2ac'; g.strokeRect(156.5, fy + 10.5, W - 169, FBAR_H - 21);
+  if (F) {
+    const s = typed(F[2], t, F[0], F[1]), f = `700 30px ${UI}`;
+    text(s, 172, fm, f, F[2].startsWith('=') ? INK : IND); const ex = 172 + tw(s, f);
+    if (t < F[1] + 0.1 && Math.floor(t * 8) % 2 === 0) rect(ex + 3, fy + 20, 3, FBAR_H - 40, INK);
+    if (t >= F[1] && F[4]) { const af = `600 21px ${UI}`; let a = F[4]; while (tw(a, af) > W - ex - 50 && a.length > 4) a = a.slice(0, -2); text(a, ex + 18, fm + 1, af, F[4].includes('#REF') || F[4].includes('SITE') ? NO : '#7a7a74'); }
+  }
+  line(0, fy + FBAR_H - 0.5, W, fy + FBAR_H - 0.5, '#b5b4ae');
+  // sheet tabs = the five steps of a debug story
+  const by = SHEET_B; rect(0, by, W, TABS_H, '#e5e4de'); line(0, by + .5, W, by + .5, '#9a9a94');
+  const tabs = [['IMPACT', 0], ['INVESTIGATE', T.undo], ['CLUE', T.bad], ['ROOT CAUSE', T.check], ['FIX', T.fix]];
+  let cur = 0; tabs.forEach(([, tt], q) => { if (t >= tt) cur = q; });
+  let tx = 10;
+  tabs.forEach(([name], q) => {
+    const on = q === cur, f = `${on ? 800 : 600} 17px ${UI}`, wd = tw(name, f) + 30;
+    if (on) { rect(tx, by, wd, TABS_H - 4, '#fff'); line(tx, by + TABS_H - 4, tx + wd, by + TABS_H - 4, q === 4 ? '#3f8a00' : q >= 2 ? NO : AMBER, 4); }
+    text(name, tx + wd / 2, by + TABS_H / 2, f, on ? INK : q < cur ? '#3a3a34' : '#9a9a94', 'center');
+    line(tx + wd + .5, by + 8, tx + wd + .5, by + TABS_H - 8, '#b5b4ae'); tx += wd;
+  });
+  const sy = by + TABS_H, sm = sy + STAT_H / 2 + 1; rect(0, sy, W, STAT_H, INK);
+  let mode = 'Ready', msg = 'Illustrative sheet  ·  source: Atlassian Post-Incident Review, April 2022';
+  if (t < T.enter) mode = 'Edit';
+  else if (t >= T.pull && t < T.april) { mode = 'Recalc'; msg = 'Recalculating  ·  #REF! in every site'; }
+  else if (t >= T.undo && t < T.bad) msg = 'Following one ID through the script';
+  else if (t >= T.unhide && t < T.staging) { mode = 'Recalc'; msg = 'Unhiding column D  ·  the API never read it'; }
+  else if (t >= T.restore && t < T.lost) { mode = 'Recalc'; msg = 'Restoring from backups  ·  batch by batch'; }
+  rect(0, sy, 96, STAT_H, mode === 'Recalc' ? AMBER : mode === 'Edit' ? '#3a3326' : INK);
+  text(mode, 48, sm, `700 16px ${UI}`, mode === 'Recalc' ? INK : '#fff', 'center');
+  text(msg, 110, sm, `500 15px ${UI}`, 'rgba(255,255,255,0.82)');
+}
+
+// ---------------- subtitles: a cell comment, bottom left ----------------
+const SUBS = [
+  [0.06, 1.45, 'You get to the office, open Jira…'], [1.5, 3.5, 'and your site is gone.'], [3.55, 5.6, 'Confluence too. Every ticket too.'], [5.62, 7.95, "And it's not just you."], [7.99, 9.15, 'What happened?'],
+  [9.21, 14.9, 'April 2022: 883 Atlassian cloud sites deleted in one morning,'], [14.98, 16.7, 'in a single morning,'], [16.72, 19.35, 'from 775 companies. Some waited up to 14 days.'],
+  [19.6, 22.5, "Let's follow one ID. The team had to remove"], [22.56, 25.35, 'an old app, Insight.'], [25.4, 28.37, "A script got each customer's app ID."], [28.42, 33.35, 'It sends the ID to an API, and the API deletes that thing.'],
+  [33.59, 36.8, "But the list didn't hold app IDs. It held whole-site IDs."], [36.86, 38.95, 'Sounds like a hack. It wasn’t.'], [39.0, 42.2, "The API never checked if the ID was an app's or a site's."], [42.27, 45.45, "And staging didn't have these IDs, so the tests passed."],
+  [45.71, 51.15, 'Twist: filing a support ticket needed a valid site URL, and that URL was deleted.'], [51.21, 54.9, 'Fix: every site restored from backups, step by step,'], [54.96, 57.45, 'and no customer lost more than 5 minutes of data.'],
+  [57.7, 61.4, 'Lesson: never hard-delete. Soft delete first.'], [61.44, 64.95, 'Not a hack. One wrong column, and 14 days.'], [65.02, 67.5, 'Follow Debug Diaries.'],
+];
+function drawSubs(t) {
+  for (const [a, b, s] of SUBS) {
+    const k = Math.min(seg(t, a - 0.04, a + 0.1), 1 - seg(t, b - 0.08, b + 0.04)); if (k <= 0) continue;
+    const f = `600 34px ${UI}`, words = s.split(' '), L = []; let cur = '';
+    for (const wd of words) { const c = cur ? cur + ' ' + wd : wd; if (tw(c, f) > 880 && cur) { L.push(cur); cur = wd; } else cur = c; } L.push(cur);
+    const lh = 46, h = L.length * lh + 34, w = Math.max(...L.map(l => tw(l, f))) + 56, x = ROWH_W + 14, y = SHEET_B - h - 18;
+    g.save(); g.globalAlpha = k;
+    rect(x, y, w, h, NOTE); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x + .75, y + .75, w - 1.5, h - 1.5);
+    g.fillStyle = NO; g.beginPath(); g.moveTo(x + w - 16, y + 1.5); g.lineTo(x + w - 1.5, y + 1.5); g.lineTo(x + w - 1.5, y + 16); g.fill();
+    L.forEach((l, q) => text(l, x + 26, y + 17 + lh / 2 + q * lh, f, INK));
+    g.restore();
+  }
+}
+
+function setup(t) {
+  layout(t); CAM = camera(t);
+  const HDR = Math.round(32 * clamp(Math.sqrt(CAM.z), 1, 1.35));
+  SHEET_Y = TITLE_H + TOOL_H + FBAR_H + HDR; VW = W - ROWH_W; VH = SHEET_B - SHEET_Y;
+  VCX = ROWH_W + VW / 2; VCY = SHEET_Y + (SHEET_B - 150 - SHEET_Y) / 2;
+  CAM.x = Math.max(CAM.x, (VCX - ROWH_W) / CAM.z); CAM.y = Math.max(CAM.y, (VCY - SHEET_Y) / CAM.z);
+}
+function renderFull(t) { setup(t); rect(0, 0, W, H, '#1a1a1a'); drawSheet(t); drawHeaders(t); drawChrome(t); drawSubs(t); }
+for (const [t, ty] of [[T.jira, 'err'], [T.conf, 'err'], [T.tick, 'err'], [T.pull, 'whoosh'], [T.undo, 'undo'], [T.bad, 'err'], [T.hack, 'pop'], [T.no, 'strike'], [T.check - 0.5, 'silence'], [T.unhide, 'unhide'],
+  [T.pass, 'ding'], [T.twist - 0.3, 'silence'], [T.gone, 'err'], [T.lost, 'win'], [T.soft + 0.9, 'win'], [T.hackno, 'pop'], [T.col, 'pop'], [T.days14, 'pop'], [T.follow, 'win'], [9.9, 'whoosh'], [42.4, 'whoosh'], [50.4, 'whoosh']]) EV.push({ t, type: ty });
+EV.sort((a, b) => a.t - b.t);
+window.DUR = DUR; window.EV = EV;
+window.render = t => renderFull(t);
+window.TEXTS = t => [];
+document.fonts.load(`700 20px Inter`, 'Ab12').then(() => document.fonts.ready).then(() => { window.render(0); window.READY = true; });
+</script></body></html>

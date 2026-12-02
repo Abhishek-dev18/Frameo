@@ -1,0 +1,11 @@
+सुबह office पहुँचे, Jira खोला, और site ही गायब. Confluence भी, सारे tickets भी. और ये सिर्फ़ तुम्हारे साथ नहीं हुआ. आख़िर हुआ क्या?
+---
+April 2022. Atlassian की आठ सौ तिरासी cloud sites एक ही सुबह delete हो गईं, सात सौ पचहत्तर companies की. और कुछ को वापस मिलने में पूरे चौदह दिन लगे.
+---
+एक ID के पीछे चलते हैं. Team को एक पुराना app, Insight, हटाना था. एक script बनी, जिसे हर customer के उस app की ID दी जानी थी. Script ID को API तक भेजती है, और API उस चीज़ को delete कर देता है.
+---
+पर list में app की ID नहीं, पूरी site की ID चली गई. सुनने में hack जैसा लगता है, पर नहीं. API ने check ही नहीं किया कि ID app की है या site की. और staging में ये IDs थी ही नहीं, तो test भी pass हो गया.
+---
+Twist ये है: support ticket खोलने के लिए valid site URL चाहिए था, और वही delete हो चुका था. Fix: backups से हर site कई steps में restore की गई, और किसी का पाँच minute से ज़्यादा data नहीं खोया.
+---
+Lesson: delete कभी सीधा मत करो, पहले soft delete. Hack नहीं, बस एक गलत column, और चौदह दिन. Follow करो Debug Diaries.

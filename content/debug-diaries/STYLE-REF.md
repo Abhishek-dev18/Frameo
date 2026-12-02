@@ -327,12 +327,21 @@ Streamlines on warm paper computed from a field. Use for traffic flows crossing 
 
 ---
 
-## 5b. Script structure (researched 2 Dec 2026: front-load stakes, open loop on the "why", a beat every 5–8 s)
-1. HOOK 0–3 s: famous name + stakes + unanswered question. 2. IMPACT 3–10 s: what users saw, date, one sourced number.
-3. SYSTEM + COMPONENTS 10–20 s: only the 2–3 parts the bug touches. 4. INVESTIGATION 20–32 s: wrong guess → clue.
-5. ROOT CAUSE + FIX 32–45 s: the "why" answered, fix on screen. 6. LESSON 45–52 s: echo the hook, short follow line.
-About 50–55 s. Sources: quso.ai Shorts retention research (508K Shorts), prepublish.ai Shorts retention guide,
-Shortzly storytelling structures (open loop, stacked micro-payoffs).
+## 5b. Script structure (v2, approved 2 Dec 2026 after studying Few Shot Studio and Fireship)
+Pattern of the creators winning this niche: a "you" moment as the hook, ONE thing followed on its journey through the
+system (the system is explained by riding along, not as a list of parts), a wrong guess that gets killed, a surprising
+twist, and an opinion/takeaway that pays off the hook. Test length 75–90 s (Few Shot runs 2–2.5 min; compare Insights).
+1. "YOU" HOOK 0–3 s: what *you* would have seen, in second person, specific and visual, ending in a question.
+   e.g. "Tumne GitHub pe push kiya, sab green… par Pages site update hi nahi hui, poore ek din. Kaise?"
+2. STAKES + ONE SURPRISING FACT (~3–12 s): how big it was, one sourced number, the famous name.
+3. FOLLOW ONE THING (~12–35 s): a single write / request / ID / file travelling through the 2–3 parts the bug touches;
+   name each part as the thing passes it, in everyday words.
+4. THE BREAK + THE WRONG GUESS (~35–50 s): the moment it goes wrong on that journey; what everyone assumed; why not.
+5. REAL CAUSE + TWIST + FIX (~50–70 s): the why (closes the hook's question), one surprising detail, the fix on screen.
+6. TAKEAWAY (~70–85 s): one opinionated line that pays off the hook, then a short "Follow करो Debug Diaries".
+A new visual beat at least every 5–8 s. Calm voice; cut words, never speed up.
+Sources: fewshot.studio (format + numbers), Fireship CrowdStrike Code Reports (transcripts on rosetta.to),
+quso.ai Shorts retention research, Shortzly storytelling structures.
 
 ## 6. Rotation log (append one row per daily episode; newest last)
 
@@ -340,3 +349,4 @@ Shortzly storytelling structures (open loop, stacked micro-payoffs).
 |---|---|---|---|---|---|
 | 020–032 | Nov 2026 | various | — | HyperFrames house look | old fixed look (reason for this file) |
 | 034 | 2 Dec 2026 | GitHub 43 s partition → 24 h degraded (Oct 2018) | data travelling between regions, a cut link, split copies | Circuit Board (circuit-board) | traces = replication/links, the cut trace = the one red fault, stranded pulses = unreplicated writes |
+| 035 | 2 Dec 2026 | Atlassian Apr 2022: script fed site IDs instead of app IDs, 883 sites deleted | a wrong value in a list of rows | Spreadsheet Film (spreadsheet) | the list IS a sheet; hidden ID TYPE column = root cause; #REF! = deleted site + the support-URL twist; first v2 script |
