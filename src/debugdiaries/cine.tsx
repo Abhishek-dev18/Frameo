@@ -46,7 +46,7 @@ export const Backdrop: React.FC = () => {
 export const Hud: React.FC<{ep: string; total: number; series?: string}> = ({ep, total, series = "DEBUG DIARIES"}) => {
   const f = useCurrentFrame();
   const sec = f / 30;
-  const tc = `00:${String(Math.floor(sec)).padStart(2, "0")}.${String(Math.floor((sec % 1) * 100)).padStart(2, "0")}`;
+  const tc = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}.${String(Math.floor((sec % 1) * 100)).padStart(2, "0")}`;
   const b = 46, L = 64;
   const corners: [number, number, number, number][] = [[b, b, 1, 1], [1080 - b, b, -1, 1], [b, 1920 - b, 1, -1], [1080 - b, 1920 - b, -1, -1]];
   return (

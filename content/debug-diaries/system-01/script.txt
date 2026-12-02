@@ -1,0 +1,15 @@
+User ने Pay button दबाया. Network slow था, तो उसने फिर से दबा दिया. और पैसे दो बार कट गए.
+---
+क्यों? क्योंकि server को पता ही नहीं था कि ये वही payment दोबारा आया है. उसके लिए ये दो अलग requests थीं.
+---
+पहली request पहुँची, payment हो गया, पर response रास्ते में ही timeout हो गया. App ने समझा fail हुआ, और retry कर दिया.
+---
+ये कब होता है? जब network slow हो, user double tap करे, या app खुद retry करे. मतलब, रोज़.
+---
+Solution है Idempotency Key. App हर payment के लिए एक unique key बनाती है, जैसे bank counter का token. हर retry में वही key जाती है. Server पहले check करता है: ये key पहले आई है? नहीं, तो payment करो और result save करो. हाँ, तो दोबारा charge मत करो, बस पुराना result लौटा दो.
+---
+तीन बातें ध्यान रखो. Key हर payment attempt की हो, user की नहीं. Check और save एक साथ, atomic हो, वरना दो requests साथ में घुस जाएँगी. और keys को expiry दो, जैसे चौबीस घंटे.
+---
+एक key, एक काम. कितनी भी बार भेजो, पैसा एक ही बार कटेगा. तो ऐसे काम करता है ये system.
+---
+आपने अभी सीखा: Idempotency. ऐसे और systems के लिए follow करो Debug Diaries.
