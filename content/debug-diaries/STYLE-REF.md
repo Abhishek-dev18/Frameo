@@ -1,0 +1,334 @@
+# Debug Diaries daily — style picker (Lemo-Opuscar reference)
+
+Purpose: stop every daily Debug Diaries "Series" reel looking the same. Every daily episode now picks its look from the
+Lemo-Opuscar library (99 film styles, library commit 439b98a, https://lemomo-ai.github.io/lemo-opuscar/, repo github.com/lemomo-ai/lemo-opuscar)
+**after** the topic and script exist, choosing the style whose own grammar tells *this* debugging story best.
+
+Scope: **only the daily Series reel** (Mon/Tue/Thu/Fri). Crashes (Wed, Remotion), Rewind (Sat), Sunday Inside, Access
+Granted, Roz Ka Bug, Dev Memes and One Page Bytes keep their own fixed looks.
+
+Files:
+- `STYLE-REF.md` (this file): how to choose, the shortlist with debugging-beat mappings, feasibility, the rotation log.
+- `lemo-style-catalogue.md`: all 99 styles, extracted from each `styles/<slug>/STYLE.md` + `style.json` (look, uses,
+  essence, "not X", palette, type, camera, native moves with "fits content like", sound, pitfalls). Use it to compare.
+- The real spec is always `styles/<slug>/STYLE.md` in the library clone: read it **fully** before building. This file
+  only selects; it never replaces the STYLE.md.
+
+---
+
+## 1. What the library is (summary of the site, AGENTS.md, DIRECTOR.md, TECHNIQUE.md, core/README.md, the skill)
+
+- 99 styles in 15 stations: Edit & Documentary (8), Painting & Illustration (5), Sketch & Board (7), Traditional Crafts (7),
+  Print & Printmaking (8), Graphic & Type (8), Line Diagrams (8), Cartoons (6), Games (4), Film & Tape (5),
+  Screens & Interfaces (6), Light & Lines (5), 3D & Miniature (8), Instruments & Evidence (8), Data & Maps (6).
+- Each style = `styles/<slug>/STYLE.md` (fixed invariants: essence + "what it is not", materials & rendering, colour logic,
+  type & subtitles, motion quality, camera grammar, sound palette, native moves, pitfalls, variation space, engine)
+  + `style.json` (name, category, uses, demo film) + `DEMO.md` / `demo/` (one demo film made in code).
+- Rules from the library (keep them):
+  - **STYLE.md is fixed; story, structure, shots and timings are ours.** Never bend the topic toward the demo.
+  - **Treatment first, demo later**: write a short TREATMENT (3 candidate structures → the choice, logline, shot list,
+    beat sheet, cue map, sound table) before opening DEMO.md/demo code; then use the demo only for technique.
+  - **Not the demo again**: at least 4 of 6 differ from the demo (structure, opening, signature shot, camera path,
+    score shape, ending).
+  - **One native move at the peak** (the moment only this medium can do), hook in the first 3 s, an ending that echoes.
+  - **Sound is half the film**: ambience + foley tied to actions + music in the style's own instruments; ≥ 2 near-
+    silences before the turn; sound as transition (J/L-cut) at least twice; music ducked ~10 dB under voice.
+  - **Rhythm**: cue map before animating; vary the pace; subtitles held ≥ max(1.8 s, line + 0.6 s); text held about
+    letters ÷ 15 + 1.5 s.
+  - **Camera**: ≥ 4 different moves, one signature shot, transitions made from the medium (no default fades/hard cuts),
+    subject ≥ 1/3 of frame height at key moments.
+  - Common failures: subject too small, colour on same colour, subtitles over the subject, a gag too fast, blank
+    transition frames, effects that don't track the subject.
+  - Deterministic pages: `window.DUR`, `window.render(t)`, `window.READY`, optional `window.EV` (sound events) and
+    `window.TEXTS` (readcheck). Seeded randomness only (`core/lib.js` mulberry/hash). Canvas 2D for most 2D, three.js
+    for 3D, WebGL2 for post passes. Grain in ffmpeg, not in the page.
+  - Tools (`core/`): `render/still.mjs` (stills), `render/sheet.py` (contact sheet), `render/events.mjs` (DUR + EV →
+    events.json), `render/video.mjs` (frames → mp4, `--size 1080x1920 --fps 30 --workers N`), `render/readcheck.mjs`,
+    `render/srt.py`, `audio/sampler.py` (real instruments: VSCO2 CE, VCSL, FreePats, Karoryfer, Salamander),
+    `audio/pluck.py`, `audio/sfx.py` (procedural foley), `tts/*` (we use Sarvam instead).
+  - Copyright: references teach grammar only; no real logos, brands, characters (never draw Clawd). No "LemoLab" sign-off.
+  - ✦ styles (Text Flash Cuts, Comic History Cartoon, Manga Panels) need an image generator → **not usable here**.
+
+### Our environment (proven by Roz Ka Bug, Access Granted, Inside, One Page Bytes runs)
+- Clone: `git clone --depth 1 https://github.com/lemomo-ai/lemo-opuscar /home/claude/ext/lemo-opuscar`; `npm install`;
+  `python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt`; instruments when the score needs them:
+  `sh tools/fetch.sh instruments vsco2ce` (and/or `vcsl`).
+- Render with `PLAYWRIGHT_CHROME=/usr/bin/google-chrome`. 2 CPU cores, no GPU: prefer Canvas/SVG styles; three.js
+  styles render but slowly (budget ~2× time, fewer post passes, no depth-of-field at 2×).
+- `mux.sh` needs ffmpeg 7 (machine has 6) → mux ourselves:
+  `ffmpeg -i out/video.mp4 -i mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart OUT.mp4`
+- Vertical: pass `--size 1080x1920` to every render tool and lay the page out from innerWidth × innerHeight
+  (many STYLE.md layouts assume 16:9: move subtitles to the bottom band y≈1560–1720, stack instead of side-by-side).
+- Voice stays Sarvam Hinglish (scripts/audio/sarvam_tts.py, calm pace 0.95, tighten.py defaults); phrase times from
+  tighten.py drive `window.EV` and the cue map. On-screen text in English / romanised Hinglish (most style fonts can't
+  shape Devanagari; if a Devanagari line is needed, subset Noto Sans Devanagari).
+- Working repo references for the engine in portrait: `lemo/rozkabug-01/` (stick rig), `lemo/iam-03/` + `lemo/iam-kit/`
+  (isometric), `lemo/inside-ref/` (scale zoom), `lemo/books/kit-*/` (sketchnote, risograph, ink-wash, chalkboard,
+  midcentury-toon). Technique only.
+
+---
+
+## 2. Styles owned by other series (do NOT use for the daily Series reel)
+| Style | Owner |
+|---|---|
+| stick-explainer | Roz Ka Bug |
+| isometric-picture-book | Access Granted |
+| flat-space-explainer (Scale Zoom) | Sunday Inside |
+| sketchnote, risograph, ink-wash, chalkboard, midcentury-toon | One Page Bytes slots A–E |
+| Remotion house look (cine/glass/depth), HyperFrames house look (dark cards, mint/coral) | Crashes / the old daily look |
+
+Not usable: text-flash-cuts, comic-history, manga-panels (✦ image generator); styles that must be cut from **real
+licensed footage or scans** (caption-news, newsreel, countdown, city-symphony, visual-investigation, kino-montage,
+telestrator, news-package, tilt-shift, microscope, lidar-survey, satellite-briefing, thermal-camera, archive-lighttable,
+white-model, map-explainer) unless we genuinely have licence-clean material; low-fit painterly/craft styles (crayon-book,
+watercolor, impasto, urban-sketch, colored-pencil, shadow-puppet, ukiyoe, papercut-red, paper-lantern, gilded-
+illumination, stained-glass) are allowed only when the story is a fable-like "once upon a bug" and nothing
+below fits better.
+
+---
+
+## 3. How to choose (do this every daily run, after topic + script, before any build)
+
+1. **Name the story's shape.** Look at the 6 voice parts and ask what carries the debugging: logs? a number? rows of
+   data? a request travelling? a timeline of evidence? many actors at once? a system's insides? a hidden byte? an
+   environment mismatch? a dramatic night outage? a UI on screen?
+2. **Find the shape in the matrix (§4)** → 2–3 candidate styles.
+3. **Score each candidate 0–3** on: (a) the style's native move can *be* the clue or root-cause moment (weight ×2);
+   (b) the debugging beats (impact → investigate → clue → root cause → fix → lesson) map onto its camera grammar;
+   (c) on-screen code/config/log can live in it legibly; (d) feasible in the time budget (Canvas/SVG 3, light shader 2,
+   three.js 1); (e) fresh: not used in the last 4 daily episodes (rotation log, §6) and not the same *station* as the
+   previous episode.
+4. Pick the highest. Ties → the one whose palette contrasts most with the previous episode.
+5. Write one line in the reply: `Style: <name> (<slug>) — because <native move> = <the clue/fix>`.
+6. Read the chosen `styles/<slug>/STYLE.md` fully, write `TREATMENT.md` in the project folder, then build.
+
+Channel identity that survives every style (keep it small and in the style's own type and colours): a top tag
+"DEBUG DIARIES · #NNN"; a 5-step progress element (IMPACT · INVESTIGATE · CLUE · ROOT CAUSE · FIX) drawn *in the
+medium* (stamps in a dossier, cells in a sheet, pads on a PCB, chalk ticks, a status line in a terminal…); failure =
+the style's warning colour, fix = the style's "good" colour; last card "Follow @debugdiaries.io".
+
+---
+
+## 4. Matrix: debugging story shape → best styles
+
+| Story shape (what carries the bug) | Typical topics | 1st choice | Also strong |
+|---|---|---|---|
+| Logs, shell, stack traces, prod at 3 AM | crash loops, OOM kills, cron, deploy gone wrong, "works locally" | **ascii-crt** | scratch-film, one-bit-dither |
+| Mystery / whodunit, wrong suspects, evidence | heisenbugs, flaky tests, blame-the-DB-but-it-was-DNS, incident post-mortems | **halftone-dossier** | silent-film, spy-titles |
+| Numbers, precision, overflow, time, waves | float money, int overflow, leap second/day, clock skew, backoff curves, rate limits | **oscilloscope-math** | spreadsheet, art-deco (dials/clocks), pen-plotter |
+| Rows of data, reports, CSV, totals off | duplicate rows, off-by-one in reports, timezone dates, rounding, Excel gene names | **spreadsheet** | dataviz, data-physical |
+| A request travelling a path; signals; routing | DNS, BGP, load balancer, retries/timeouts, cascading failure, CDN | **circuit-board** | transit-map, flow-field |
+| Many services and the calls between them | microservices, dependency graph, tracing, one service takes down five | **transit-map** | circuit-board, iso-infographic |
+| Pipeline / stages / middleware order | CI/CD, queue workers, ETL, middleware ordering, event loop phases | **assembly-line-diagram** | precise-mechanism, instruction-manual |
+| A system's insides, architecture | cache layers, replicas, sharding, thread pools, connection pools | **iso-infographic** | blueprint, hardcore-info |
+| Config / spec / design flaw | config flag, schema, wrong unit, feature flag, YAML indentation | **blueprint** | instruction-manual, swiss-motion |
+| Mechanism with forces and timing | lock contention, GC pauses, backpressure, cache stampede | **precise-mechanism** | assembly-line-diagram, oscilloscope-math |
+| Many actors at once, crowds, races | race conditions, thundering herd, deadlock, queues, retries storm, hot partition | **pip-simulation** | pictogram-motion, game-show |
+| Hidden bytes, encoding, payload contents | UTF-8 mojibake, BOM, zero-width space, JSON big ints, base64, headers | **security-xray** | one-bit-dither, ascii-crt |
+| Monitoring, latency, "nothing visible until…" | latency spikes, p99, observability, memory leak found by a profiler | **dark-documentary** (radar sweep) | dataviz, oscilloscope-math |
+| Performance regression, before/after charts | slow query, N+1, bundle size, cold starts | **dataviz** | data-physical, bauhaus-shapes |
+| Environment mismatch, staging ≠ prod, "works on my machine" | env vars, versions, locale, OS differences | **scifi-toon** (parallel worlds) | double-exposure, pixel-rpg (era shift) |
+| State / save / turn order, game-like logic | state machines, cache invalidation, session state, idempotency | **pixel-rpg** | hd-2d, microgame |
+| Chain reaction, Rube Goldberg cascade | one change → cascade, retry amplification, cascading timeouts | **silent-film** (chain in one take) | neon-tubes (crack and drain), rubber-hose |
+| Dramatic outage at night, everything goes dark | region down, power event, mass logout | **neon-tubes** | scratch-film, woodcut |
+| A UI bug the user sees | double submit, layout shift, stale UI, wrong currency shown | **living-screencast** | desktop-flythrough, dark-keynote |
+| Product/feature launch bug, keynote-y story | feature flag rollout, A/B bug, release gone wrong | **dark-keynote** | glass-product, swiss-motion |
+| A worked problem / algorithm on paper | off-by-one, binary search bug, Big-O blow-up, regex backtracking | **marker-paper** | whiteboard, bauhaus-shapes |
+| Rules, do/don't, safe procedure | migrations, rollbacks, runbooks, "never run this in prod" | **instruction-manual** | pictogram-motion, swiss-motion |
+| Quick list ("5 bugs every dev ships") | listicles, interview-style traps | **microgame** | game-show, pictogram-motion |
+| Hardware / device bug | firmware, sensors, battery, thermal throttling | **hardcore-info** | teardown, blueprint |
+| Security incident (conceptual only) | leaked key, supply chain, misconfigured bucket | **spy-titles** | halftone-dossier (redaction), security-xray |
+| Modularity, dependency hell, refactor | left-pad, breaking semver, monolith split | **brick-toy** | lowpoly-island |
+
+---
+
+## 5. Shortlist cards (how each style tells a debugging story)
+
+Each card: look in one line · native moves → debugging beats · palette/type cues · engine & cost · watch out.
+Always confirm against the full STYLE.md.
+
+**ascii-crt — CRT ASCII Terminal** (Film & Tape · Canvas+WebGL · cost 2)
+Everything is a real character on a monospace grid lit by green/amber phosphor. Moves: *typing rhythm = editing rhythm*
+(logs scroll as the investigation), *font size = camera* (zoom by changing glyph size onto the one bad line),
+*the picture is made of words* (draw the server/graph in characters), *a single colour change* (the root-cause line
+turns from phosphor to warning colour), *the log file* as structure. Beats: impact = alarms flood; investigate = grep;
+clue = one line; fix = patched config typed; lesson = a status line. Watch out: readable glyph size in portrait (≥ 28 px
+cells), one colour change only.
+
+**halftone-dossier — Halftone Dossier** (Print · Canvas · cost 3)
+Retro case file: cream archive paper, halftone dots in few flat inks, huge misregistered headlines, rubber stamps.
+Moves: *the accusation frame* (impact), *numbered exhibits* (logs, graphs as Exhibits A–C), *evidence board* with string
+(investigation), *the mugshot* (the suspect component), *the stamp* ("NOT GUILTY" on the wrong suspect, "ROOT CAUSE" on
+the real one), *redaction* (secrets, security topics), *dot density = emotion*. Best for whodunit framing.
+
+**oscilloscope-math — Oscilloscope Math** (Light & Lines · SVG · cost 3)
+Thin glowing green beam on near-black, graticule, monospace readouts, TeX formulas, every number computed from the same
+values that draw the curve. Moves: *live readouts* (the counter ticking to overflow), *knob zoom* (zoom into
+0.30000000000000004), *cursor measurement* (measure the skew/latency), *text into geometry*, *epicycle chain*.
+Use for precision, time, curves (exponential backoff vs jitter).
+
+**spreadsheet — Spreadsheet Film** (Screens · Canvas · cost 3)
+The whole film in one spreadsheet window: cells are pixels, conditional formatting paints pictures, the formula bar
+speaks. Moves: *pull out from a formula cell* (hook on the bad formula), *conditional format sweep* (the wrong rows light
+up), *hidden columns* (the hidden cause: timezone, trailing space), *reference boxes as pointers*, *`####` gag*,
+*a count drawn as cells*. Use for data/report/date/rounding bugs.
+
+**circuit-board — Circuit Board** (Light & Lines · Canvas · cost 3)
+The system as a PCB from above: copper traces under green solder mask, pads = services, silkscreen labels, flow = current.
+Moves: *pulse-path explainer* (a request pulse travelling), *flow becomes current*, *detail callout*, *nested boards*
+(zoom into one service's board), *timestamp tags*, *matched step-down*. Failure = a burnt trace/pad; fix = a re-routed
+trace. Use for routing, retries, timeouts, cascades.
+
+**transit-map — Transit Map** (Data & Maps · Canvas+WebGL · cost 2)
+Metro schematic on a printed sheet: lines at 8 directions, stops, interchange capsules, drawn by glowing pen tips.
+Moves: *the pen tip* (trace a request), *the interchange that falls* (a shared dependency fails), *you are here*,
+*time lines*, *levels of detail*, *the odometer*. Services = stations, calls = lines. Use for microservice call graphs.
+
+**assembly-line-diagram — Assembly-Line Diagram** (Line Diagrams · SVG · cost 3)
+A process as a factory cut open in elevation: rooms on floors, each a station with a machine and a numbered plaque.
+Moves: *station starts*, *gatekeeper* (validation/middleware), *warehouse and clock* (queue + latency), *porthole alarm*
+(the failing stage), *follow the colour* (one request), *light the whole line* (fixed). Use for pipelines, queues,
+middleware order, CI/CD.
+
+**iso-infographic — Isometric Infographic** (Line Diagrams · Canvas · cost 3)
+Isometric diorama of flat three-tone blocks, thin ink labels, Isotype numbers; things open to show insides.
+Moves: *cutaway* (open the server to see the pool), *Isotype number* (count connections as icons), *focus + context*,
+*frame within frame*, *scale reveal*, *tracked subject*, *strata cross-section* (cache → DB layers). Distinct from
+Access Granted's isometric *people* scene: no people, system dioramas; keep palette away from the neon green/orange.
+
+**blueprint — Blueprint** (Line Diagrams · WebGL/shader · cost 2)
+White technical line work on Prussian-blue cyanotype, drawn in drafting order, live annotations. Moves: *drafting order*
+(the system as designed), *live annotations* (the wrong value), *Fig. numbers as transitions*, *projection as camera*,
+*the title block as story* (version/date of the change). Use for config/design flaws.
+
+**precise-mechanism — Color-Coded Mechanism** (Line Diagrams · SVG+shader · cost 2)
+A mechanism on a pale ground, one flat colour per subsystem, the explained part in one accent; runs with true ratios.
+Moves: *dye by system*, *section with hatching*, *explode by system / remove one layer*, *follow the force* (follow
+backpressure), *true slow motion of one contact* (the race window), *parameter drag* (turn up the load). Use for locks,
+GC, contention, timing.
+
+**pip-simulation — Blob Simulation** (Data & Maps · Canvas+shader · cost 2)
+Small flocked characters (make our own, never Lemo's Pips) run a real simulation on a paper lab board; rules in code,
+outcome computed. Use for races, herds, queues, deadlock, retry storms: show the rule, run it, show the measured result,
+then the fix rule and the new result. Watch out: the simulation must actually compute what the voice claims.
+
+**security-xray — Security X-ray** (Instruments · shader+three.js · cost 1–2)
+Seen through a baggage-screening console: dual-energy colours (organic orange, mixed green, metal blue, opaque black),
+console UI. Moves: *the scan curtain* (scan a payload/request), *box, zoom, read* (inspect the suspicious byte),
+*material filter* (filter by byte class: ASCII / multibyte / control), *rescan*, *measure against a rule*. Use for
+encoding, hidden characters, payload inspection; draw the "bag" as a 2D packet if three.js is too slow.
+
+**dark-documentary — Radar Sweep Documentary** (Instruments · Canvas+WebGL · cost 1–2)
+Black until a scan passes; what it touches lights up then fades to echoes (contours, range rings, wireframe edges).
+Use for observability: the sweep is a trace/profiler pass that finally reveals the spike. Keep scenes 2D-canvas where
+possible.
+
+**dataviz — Data Storytelling** (Data & Maps · Canvas · cost 3)
+A chart drawn mark by mark on cream paper by a red–blue pencil with pinned handwritten notes. Moves: *one mark = one
+fact*, *axes grow with the story* (latency axis must grow to fit the spike), *pinned annotations* (the deploy line),
+*breaking the frame*, *encoding morph*, *the empty next cell*. Use for perf regressions with real or clearly
+illustrative data.
+
+**data-physical — Data Physicalization** (Data & Maps · Canvas · cost 3)
+Statistics as countable objects stacked to scale, product-shot lighting. Use for size/cost stories (bundle size, memory,
+bill shock). Moves: *the unit close-up*, *the paired climb*, *the feed*, *the last object*.
+
+**scifi-toon — Sci-Fi Sitcom Toon** (Cartoons · cost 2)
+Thick boiling outlines, flat colour, a mismatched duo, a portal, one palette per world. Moves: *parallel worlds*
+(staging world vs prod world), *duo contrast* (dev vs SRE), *rule of three → machine-gun*, *dead-air reversal*,
+*callback button*. Use for env mismatch / works-on-my-machine. Original characters only.
+
+**pixel-rpg — 16-bit Pixel RPG** (Games · cost 3)
+320×180 pixels upscaled, indexed palette, typing text boxes, menus, save files, chip music. Moves: *save files as memory*
+(state/cache), *game UI as narration*, *encounter swirl* (the bug appears), *level up* (the fix), *palette collapse*
+(crash), *era shift*. Use for state, sessions, idempotency, turn-order races. Portrait: stack the game screen + a big
+dialogue box.
+
+**silent-film — 1920s Silent Film** (Film & Tape · Canvas+WebGL · cost 2)
+Engraved-illustration silent film between velvet curtains, intertitles, cinema pianist. Moves: *the chain in one take*
+(cascade), *the near-miss*, *the intertitle twist* (root cause card), *undercranked chaos*, *iris on the look*. Voice
+still Hinglish (the style is voiceless: say so in the treatment; keep intertitles as the on-screen text).
+
+**neon-tubes — Neon Tubes** (Light & Lines · Canvas+shader · cost 2)
+Real neon signs on a rainy night street, flicker strikes, puddle reflections. Moves: *strike in sequence* (services coming
+up), *crack and drain* (outage), *alternate circuits* (failover), *chaser*, *one sign left* (the single surviving region).
+Use for big dramatic outages.
+
+**scratch-film — Scratch Film** (Film & Tape · Canvas · cost 3)
+Scratched through black emulsion, tinted dye, boiling hand-drawn lines. Moves: *scratch-in*, *hatching is light*, *one mark
+to a whole place*, *lights on, one by one*. Use for "things that happen in the dark": 3 AM pager stories.
+
+**woodcut — Woodcut Print** (Print · Canvas+WebGL · cost 2)
+Black block, light only where carved, one burning colour. Moves: *carving = time*, *the one colour plate spreads*. Use for
+grim, high-stakes incidents (Therac-25-like, safety bugs) told soberly.
+
+**living-screencast — Mascot Screencast** (Screens · SVG · cost 3)
+A realistic UI recording with a low-res mascot (our own) acting out what the software does. Moves: *spotlight freeze*
+(freeze on the double click), *cursor and mascot as characters*, *time-lapse with a tag*, *the film changes state*. Use for
+UI/frontend bugs. Draw generic UIs, never a real product's UI.
+
+**desktop-flythrough — Tabletop App Flythrough** (Screens · Canvas+three.js · cost 1–2)
+App screens as printed cards on a sunlit desk, voxel couriers carry the work, one unbroken camera. Moves: *messenger*,
+*data run*, *drawer*, *UI rises*. Use for multi-app flows (OAuth redirect, webhook, payment callback).
+
+**dark-keynote — Dark Tech Keynote** (Screens · Canvas · cost 3)
+Near-black gradient, hairline grid, one accent, snap-grid UI, one giant number. Moves: *number from glyph noise*,
+*the snap grid*, *light reveal*, *freeze*. Use for release/feature-flag stories; close to the old house look, so use rarely.
+
+**marker-paper — Marker on Paper** (Sketch · Canvas · cost 3)
+White pad, black bullet-tip marker; blue = what we know, red = what we want. Moves: *the unknown in red*, *scribble it
+out* (wrong hypothesis), *bars to scale*, *the peel* (next sheet), *the last red circle* (answer). Use for worked
+algorithm bugs (off-by-one, regex, binary search).
+
+**whiteboard — Whiteboard Explainer** (Sketch · cost 3)
+Stroke-order handwriting on a glossy board, floating markers, magnets, eraser that rewinds. Moves: *the eraser rewinds*
+(rollback!), *magnets* (movable components), *ghosts of the old lesson*, *the full-board view*. Use for concept-heavy
+bugs and rollbacks.
+
+**instruction-manual — Instruction Manual Art** (Line Diagrams · cost 3)
+Printed assembly manual: true isometric line art, faceless people, step numbers, do/don't boxes. Moves: *arrow-driven
+assembly*, *new part yellow*, *magnifier circle*, *do / don't box*. Use for procedures: migrations, safe rollouts.
+
+**pictogram-motion — Pictogram Motion** (Graphic · Canvas · cost 3)
+Beat-locked square-grid core graphic + geometric pictograms. Moves: *one card = one item*, *chapter = colour*, *count-up
+slam*, *icon wall*. Use for compact rule-based or list stories.
+
+**swiss-motion — Swiss Motion Graphics** (Graphic · Canvas · cost 3)
+Modular grid, one typeface, one signal colour, press-exact motion. Moves: *the grid means something*, *the exception*
+(the one cell that breaks the grid = the bug), *knife cut*, *re-flow* (the fix). Use for clean, minimal config stories.
+
+**bauhaus-shapes — Bauhaus Shapes** (Graphic · Canvas · cost 3)
+Circles, squares, triangles as quantities drawn to scale on matte paper. Use for capacity/cost/proportion bugs.
+
+**spy-titles — 60s Spy Title Sequence** (Graphic · cost 3)
+Cut-paper four-ink title sequence, silhouettes, brass stabs as cuts. Use for security incidents (conceptual): the
+"intruder" silhouette, type as the set, the leaked key as the object of the chase.
+
+**art-deco — Art Deco** (Graphic · Canvas · cost 3)
+Black lacquer, gold line, centre axis, bulbs switching on one by one. Moves: *dials carry the plot* (clocks, counters),
+*counted light*, *the architectural cutaway*. Use for time/clock bugs with a dramatic tone.
+
+**microgame — Microgame Frenzy** / **game-show — Rhythm Game Show** (Games · cost 2–3)
+Rapid microgames in different looks / a rhythm-game variety show with judgement words. Use for list episodes
+("3 bugs every junior ships") and quiz-like reels.
+
+**hardcore-info — Line-Art Cutaway**, **teardown — Exploded Teardown** (Line Diagrams · shader / three.js · cost 1–2)
+Hardware and device internals. Use only for hardware/firmware bugs.
+
+**brick-toy — Brick Toy**, **lowpoly-island — Low-poly Isometric Island** (3D · three.js · cost 1)
+Modularity / growth stories. Heavy to render here: only with time to spare.
+
+**one-bit-dither — 1-bit Dither** (Screens · Canvas+shader · cost 2)
+Two inks, dot patterns fixed to surfaces, printed things print line by line. Moves: *print it line by line*, *change of
+dot*, *inversion strike*. Use for encoding/printing/signal chain bugs.
+
+**flow-field — Flow-field Wind Lines** (Light & Lines · WebGL · cost 1–2)
+Streamlines on warm paper computed from a field. Use for traffic flows crossing a threshold (load shedding, autoscaling).
+
+---
+
+## 6. Rotation log (append one row per daily episode; newest last)
+
+| Ep | Date | Topic | Story shape | Style (slug) | Why |
+|---|---|---|---|---|---|
+| 020–032 | Nov 2026 | various | — | HyperFrames house look | old fixed look (reason for this file) |
