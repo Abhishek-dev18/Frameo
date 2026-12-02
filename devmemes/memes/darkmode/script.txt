@@ -1,0 +1,5 @@
+Client demo के बीच में पूरा dashboard अचानक काला हो गया. मैंने बिना घबराए बोला: ये bug नहीं है, dark mode है.
+---
+Client खुश हो गया: wow, love it! बस एक toggle दे दो, light और dark के बीच.
+---
+अब मैं उस bug को जानबूझ के वापस ला रहा हूँ, toggle के साथ. Estimate: दो sprint.
