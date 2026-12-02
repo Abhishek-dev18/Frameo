@@ -46,6 +46,7 @@ import {DebugDiaries023, E23_TOTAL} from "./debugdiaries/Entry023";
 import {DebugDiaries028, E28_TOTAL} from "./debugdiaries/Entry028";
 import {DebugDiaries033, E33_TOTAL} from "./debugdiaries/Entry033";
 import {SystemUnlocked01, SYS01_TOTAL} from "./debugdiaries/System01";
+import {SystemUnlocked01Comic, SYSC01_TOTAL} from "./debugdiaries/SystemComic01";
 import {Iam01, IAM01_TOTAL} from "./debugdiaries/Iam01";
 import {Iam02, IAM02_TOTAL} from "./debugdiaries/Iam02";
 import {Banner, Highlight, HIGHLIGHTS} from "./debugdiaries/Brand";
@@ -105,6 +106,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="DebugDiaries028" component={DebugDiaries028} durationInFrames={E28_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="DebugDiaries033" component={DebugDiaries033} durationInFrames={E33_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="SystemUnlocked01" component={SystemUnlocked01} durationInFrames={SYS01_TOTAL} fps={30} width={1080} height={1920} />
+    <Composition id="SystemUnlocked01Comic" component={SystemUnlocked01Comic} durationInFrames={SYSC01_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="DebugDiaries018-FX" component={DebugDiaries018} defaultProps={{shaders: true}} durationInFrames={E18_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="AccessGranted01" component={Iam01} durationInFrames={IAM01_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="AccessGranted02" component={Iam02} durationInFrames={IAM02_TOTAL} fps={30} width={1080} height={1920} />
