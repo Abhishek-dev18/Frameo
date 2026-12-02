@@ -1,0 +1,11 @@
+पिछले quiz का answer — A! Badge आपके पास है, fingerprint आप हो. दो अलग factors, तो ये 2FA है. आज — SMS OTP. सबसे common second factor, पर weak क्यों?
+---
+SMS का code आपके phone पर नहीं, आपके phone number पर आता है. और वो number, telecom company control करती है.
+---
+Office lobby सोचो. कोई Priya बनकर front desk पर बोले, मेरा badge खो गया. Desk नया badge दे देता है. अब gate उसी के लिए खुलता है.
+---
+यही है SIM swap. Attacker carrier को convince करता है, कि number नई SIM पर shift करो. Priya का phone signal खो देता है, और OTP attacker के पास जाता है.
+---
+इसीलिए NIST, SMS OTP को restricted मानता है. बेहतर options — authenticator app, या passkey और security key, जो phishing भी रोकते हैं.
+---
+Clearance check! Authenticator app का code, internet के बिना बनता है? A, हाँ, या B, नहीं? Answer next reel में. Follow करो Debug Diaries.
