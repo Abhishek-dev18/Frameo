@@ -6,7 +6,7 @@
 | B | The Psychology of Money (risograph) | 4 |
 | C | Ikigai (ink-wash) | 4 |
 | D | Thinking, Fast and Slow (chalkboard) | 4 |
-| E | Rich Dad Poor Dad (midcentury-toon) | 3 |
+| E | Rich Dad Poor Dad (midcentury-toon) | 4 |
 
 ## Log
 - 2026-11-29 · pilot · Atomic Habits "1% better" (BookBytes01, motion-graphics look — bonus, not part of the sketchnote series)
@@ -29,3 +29,4 @@
 - 2026-12-02 · B · Psychology of Money EP04/20 "Compounding's real hero: time" (Buffett: $81.5B of $84.5B came after 65 as the book was written; started at 10, still going past 90; book's estimate start 30/stop 60 ≈ $11.9M; doubling toy 1-2-4-8-16: last decade > first three; ask "how long can I stick with it?") (risograph, kit-money reused, 68.4 s)
 - 2026-12-02 · C · Ikigai EP04/12 "Hara hachi bu: stop at 80% full" (wedding-buffet hook; book's figures ~1,785 kcal/day in Okinawa vs ~2,068 rest of Japan ≈14% less; roti stack, last roti left = 80%; catch: long life isn't the food alone, human evidence mostly observational, Willcox 10–15% mild CR) (ink-wash, kit-ikigai reused, 58.0 s)
 - 2026-12-02 · D · EP04/30 · Thinking, Fast and Slow "Priming: one word nudges your mind" (EAT → SO_P soup or soap; cricket talk + "bat"; wipe: "one word can secretly steer what you do" → slow-walk study not replicated (Doyen et al. 2012), Kahneman later said he trusted small studies too much; words nudge thoughts, behaviour claims weak) (chalkboard, kit-thinking reused, 68.4 s) · OnePage-ThinkingFastSlow-EP04.mp4
+- 2026-12-02 · E · Rich Dad Poor Dad EP04/12 "Is your home an asset?" (family-elder hook "buy a house, biggest asset"; Kiyosaki's view: the home you live in takes money out (EMI, maintenance, property tax); flat on a 20-year loan, rent in ₹0; RBI HFC 2017: ~77% of Indian household wealth in real estate; other side: rent is a cost too, equity builds, low cost after the loan, security → own it, just not as your only investment) (midcentury-toon, kit-richdad reused, 69.6 s)
