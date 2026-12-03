@@ -1,0 +1,11 @@
+सुबह उठे, Snapchat खोला, फिर Fortnite, फिर Alexa से बात की… और सब एक साथ बंद। एक साथ? कैसे?
+---
+बीस October, दो हज़ार पच्चीस। Amazon Web Services का Virginia region लड़खड़ा गया। Downdetector पर एक करोड़ सत्तर लाख से ज़्यादा reports आए। और जड़ में था, एक खाली address।
+---
+एक request को follow करते हैं। आपका app, DynamoDB database से data माँगता है। पर पहले DNS से पूछता है, database का address क्या है? ये address book एक Planner लिखता है, और तीन Enactors उसके plans को live करते हैं।
+---
+रात पौने बारह बजे, DNS ने जवाब दिया, कोई address नहीं। सबको लगा, database crash हो गया। पर servers तो ठीक चल रहे थे। Database ज़िंदा था, बस उसका पता गायब था।
+---
+असली वजह, एक race। एक Enactor बहुत slow था। उसने शुरू में check किया था कि plan नया है, फिर देर से पहुँचा, और पुराना plan, नए के ऊपर लिख दिया। तभी दूसरे Enactor की cleanup ने वही पुराना plan delete कर दिया, जो अब live था। Record पूरा खाली। Engineers ने हाथ से address वापस डाला, और ये automation पूरी दुनिया में बंद कर दिया।
+---
+सबक: check उस पल करो, जब लिख रहे हो, सिर्फ़ शुरू में नहीं। Follow करो Debug Diaries।
