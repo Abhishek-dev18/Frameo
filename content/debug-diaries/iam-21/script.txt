@@ -1,0 +1,11 @@
+पिछले quiz का answer — A, हाँ! Authenticator app का code, internet के बिना भी बनता है. पर कैसे? आज — TOTP.
+---
+TOTP मतलब Time-based One-Time Password. Setup के वक्त आप एक QR code scan करते हो. उसमें छुपी है एक secret key, जो सिर्फ आपके app और server के पास है.
+---
+Office lobby सोचो. Badge देते वक्त, guard और Priya एक ही secret card share करते हैं. हर तीस second, दोनों एक ही wall clock देखते हैं, और card से वही password निकालते हैं. Guard को किसी को call नहीं करना पड़ता.
+---
+Tech में यही होता है. App, secret key और current time को HMAC से mix करके, छह digit का code बनाता है. Server वही calculation करता है. Match हुआ, तो access granted.
+---
+Clock थोड़ा आगे-पीछे हो, तो server थोड़ी छूट देता है. पर ध्यान रहे — ये code भी चुराया जा सकता है, अगर आप उसे fake page पर type कर दो.
+---
+Clearance check! Fake login page पर डाला TOTP code, attacker तुरंत use कर सकता है? A, हाँ, या B, नहीं? Answer next reel में. Follow करो Debug Diaries.
