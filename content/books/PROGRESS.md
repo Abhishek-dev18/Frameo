@@ -5,7 +5,7 @@
 | A | Atomic Habits (sketchnote) | 6 |
 | B | The Psychology of Money (risograph) | 5 |
 | C | Ikigai (ink-wash) | 5 |
-| D | Thinking, Fast and Slow (chalkboard) | 4 |
+| D | Thinking, Fast and Slow (chalkboard) | 5 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 4 |
 
 ## Log
@@ -34,3 +34,4 @@
 - 2026-12-04 · A · Atomic Habits EP06/20 "Make it obvious: the Habits Scorecard" (phone-or-water first-thing hook; Law 1 + scorecard card with + / - / =; four morning rows snooze - / water + / phone in bed - / chai =, yellow thread = the marks column; why: Japanese rail point-and-call, 1994 RTRI study ~85% fewer mistakes; catch: don't change yet, just watch without judging; action: tonight list 10 morning habits and mark them) (sketchnote, kit-atomic reused, 66.4 s)
 - 2026-12-04 · B · Psychology of Money EP05/20 "Getting wealthy vs staying wealthy: survival is the strategy" (loan-fuelled friend hook: doubled, then gone; making = risk + optimism, keeping = humility + a little fear, Housel quote "Getting money is one thing. Keeping it is another."; Test-match crease: out = no next four, out of the game = compounding stops; Livermore: billions in today's money from the 1929 crash, bigger bets + debt, bankrupt by 1934; catch: barbell, optimistic long run + avoid knock-out risks; action: name your one knock-out risk, write one step to shrink it) (risograph, kit-money reused, 69.6 s)
 - 2026-12-04 · C · Ikigai EP05/12 "Moai: a small circle of friends for life" (kitty-party hook; book: members pay a set amount monthly into a common fund for meetings, meals, games like go/shogi, help for a member in trouble; why: less alone, Holt-Lunstad 2010 meta-analysis 148 studies ~50% better survival odds; catch: observational not proof, real thing is company not money; action: 3–4 friends, one fixed day a week) (ink-wash, kit-ikigai reused, 59.6 s)
+- 2026-12-04 · D · EP05/30 · Thinking, Fast and Slow "Cognitive ease: familiar feels true" (family-group forward hook: new Rs 2000 note has a GPS chip, 1st time haha, 5th time maybe true?; easy for the brain = familiar/clear/simple → fast brain says "sounds right"; familiar via repetition; RBI said no chip; wipe: "heard it so often, it must be true" → familiar ≠ true, Hasher et al. 1977 repeated statements rated truer, Fazio et al. 2015 even when people knew the answer; action: before forwarding ask "proof, or just seen it often?", check one trusted source) (chalkboard, kit-thinking reused, 66.0 s) · OnePage-ThinkingFastSlow-EP05.mp4
