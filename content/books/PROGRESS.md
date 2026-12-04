@@ -3,7 +3,7 @@
 | Slot | Book | Last EP done |
 |---|---|---|
 | A | Atomic Habits (sketchnote) | 6 |
-| B | The Psychology of Money (risograph) | 4 |
+| B | The Psychology of Money (risograph) | 5 |
 | C | Ikigai (ink-wash) | 4 |
 | D | Thinking, Fast and Slow (chalkboard) | 4 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 4 |
@@ -32,3 +32,4 @@
 - 2026-12-02 · E · Rich Dad Poor Dad EP04/12 "Is your home an asset?" (family-elder hook "buy a house, biggest asset"; Kiyosaki's view: the home you live in takes money out (EMI, maintenance, property tax); flat on a 20-year loan, rent in ₹0; RBI HFC 2017: ~77% of Indian household wealth in real estate; other side: rent is a cost too, equity builds, low cost after the loan, security → own it, just not as your only investment) (midcentury-toon, kit-richdad reused, 69.6 s)
 - 2026-12-03 · A · Atomic Habits EP05/20 "The habit loop: cue → craving → response → reward" (phone "ting" → 20 min of scrolling hook; four tags on a yellow ring; 4 pm chai example: heavy eyes / feel fresh / make chai / 5-min break; catch: you want the feeling, not the chai, and the reward teaches the brain so the cue alone starts it) (sketchnote, kit-atomic reused, 64.0 s)
 - 2026-12-04 · A · Atomic Habits EP06/20 "Make it obvious: the Habits Scorecard" (phone-or-water first-thing hook; Law 1 + scorecard card with + / - / =; four morning rows snooze - / water + / phone in bed - / chai =, yellow thread = the marks column; why: Japanese rail point-and-call, 1994 RTRI study ~85% fewer mistakes; catch: don't change yet, just watch without judging; action: tonight list 10 morning habits and mark them) (sketchnote, kit-atomic reused, 66.4 s)
+- 2026-12-04 · B · Psychology of Money EP05/20 "Getting wealthy vs staying wealthy: survival is the strategy" (loan-fuelled friend hook: doubled, then gone; making = risk + optimism, keeping = humility + a little fear, Housel quote "Getting money is one thing. Keeping it is another."; Test-match crease: out = no next four, out of the game = compounding stops; Livermore: billions in today's money from the 1929 crash, bigger bets + debt, bankrupt by 1934; catch: barbell, optimistic long run + avoid knock-out risks; action: name your one knock-out risk, write one step to shrink it) (risograph, kit-money reused, 69.6 s)
