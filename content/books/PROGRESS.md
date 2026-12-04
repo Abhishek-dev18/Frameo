@@ -2,7 +2,7 @@
 
 | Slot | Book | Last EP done |
 |---|---|---|
-| A | Atomic Habits (sketchnote) | 5 |
+| A | Atomic Habits (sketchnote) | 6 |
 | B | The Psychology of Money (risograph) | 4 |
 | C | Ikigai (ink-wash) | 4 |
 | D | Thinking, Fast and Slow (chalkboard) | 4 |
@@ -31,3 +31,4 @@
 - 2026-12-02 · D · EP04/30 · Thinking, Fast and Slow "Priming: one word nudges your mind" (EAT → SO_P soup or soap; cricket talk + "bat"; wipe: "one word can secretly steer what you do" → slow-walk study not replicated (Doyen et al. 2012), Kahneman later said he trusted small studies too much; words nudge thoughts, behaviour claims weak) (chalkboard, kit-thinking reused, 68.4 s) · OnePage-ThinkingFastSlow-EP04.mp4
 - 2026-12-02 · E · Rich Dad Poor Dad EP04/12 "Is your home an asset?" (family-elder hook "buy a house, biggest asset"; Kiyosaki's view: the home you live in takes money out (EMI, maintenance, property tax); flat on a 20-year loan, rent in ₹0; RBI HFC 2017: ~77% of Indian household wealth in real estate; other side: rent is a cost too, equity builds, low cost after the loan, security → own it, just not as your only investment) (midcentury-toon, kit-richdad reused, 69.6 s)
 - 2026-12-03 · A · Atomic Habits EP05/20 "The habit loop: cue → craving → response → reward" (phone "ting" → 20 min of scrolling hook; four tags on a yellow ring; 4 pm chai example: heavy eyes / feel fresh / make chai / 5-min break; catch: you want the feeling, not the chai, and the reward teaches the brain so the cue alone starts it) (sketchnote, kit-atomic reused, 64.0 s)
+- 2026-12-04 · A · Atomic Habits EP06/20 "Make it obvious: the Habits Scorecard" (phone-or-water first-thing hook; Law 1 + scorecard card with + / - / =; four morning rows snooze - / water + / phone in bed - / chai =, yellow thread = the marks column; why: Japanese rail point-and-call, 1994 RTRI study ~85% fewer mistakes; catch: don't change yet, just watch without judging; action: tonight list 10 morning habits and mark them) (sketchnote, kit-atomic reused, 66.4 s)
