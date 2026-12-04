@@ -1,0 +1,374 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 037 · Wrong Label</title>
+<style>
+@font-face{font-family:'Inter';src:url(fonts/Inter.ttf);font-weight:100 900;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Debug Diaries #037 "Wrong Label" (Series) — Reddit Pi-Day outage, 14 Mar 2023, 314 minutes.
+// Bug type: config drift on upgrade — Kubernetes 1.23 → 1.24 removed the node label node-role.kubernetes.io/master
+// (now control-plane); Calico route reflectors were selected by that label, so calico-node dropped routes cluster-wide.
+// Wrong suspects: DNS, admission webhooks; no supported k8s downgrade; >2 h fix-forward, then control-plane restore from
+// backup; traffic ramped 1·5·10·20·35·55·80·100 %. Twist: the route-reflector config was undocumented, not in version
+// control, and its authors had left.
+// Style: Lemo-Opuscar transit-map (portrait, top-view 2D camera). Network, node names and YAML are illustrative.
+// Source: r/RedditEng "You Broke Reddit: The Pi-Day Outage" (Jayme Howard, 21 Mar 2023).
+const W = 1080, H = 1920, DUR = 77.0;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const F = "'Inter',sans-serif";
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const eio = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const eo = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const hash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+const PAPER = '#F2EEE5', INK = '#1B1C1E', GREY = '#4A4740', RED = '#E3002B', GOOD = '#00985F', ORANGE = '#F08A00', TEAL = '#00A3A6', NAVY = '#24346E', TABLE = '#1B1918';
+
+// ---------------- subtitles (tighten.py phrase starts) ----------------
+const SUB = [
+  [0.06, 'You open Reddit…'], [1.34, '…and just an error page.'], [2.23, 'You refresh.'], [3.27, 'Refresh again…'], [4.32, 'Nothing.'], [5.30, 'So what happened to Reddit?'],
+  [7.42, '14 March 2023.'], [9.56, 'Reddit was down for'], [10.55, 'a full 314 minutes.'], [12.35, 'And the funny part?'], [13.40, 'That day was Pi Day.'], [14.58, 'π = 3.14'],
+  [15.84, 'Your one click'], [16.63, "reaches Reddit's"], [17.18, 'Kubernetes cluster.'], [19.68, 'It must hop from one machine to another.'], [22.75, 'The roads are told by'], [23.99, 'route reflectors —'],
+  [25.19, "the cluster's traffic police,"], [27.22, 'who tell every machine'], [29.12, 'which road'], [29.36, 'goes where.'],
+  [31.19, 'That day the team was upgrading Kubernetes.'], [33.52, 'Upgrade starts. 2 minutes later, site down.'], [36.15, 'First suspect: DNS.'], [37.68, 'Then: webhooks.'],
+  [38.68, '2+ hours trying to fix it forward,'], [40.80, "but the cluster didn't recover."], [42.19, 'And'], [42.45, 'Kubernetes has no supported downgrade.'],
+  [45.65, 'The real cause?'], [46.61, 'One label.'], [47.42, 'The traffic police ran on machines'], [49.71, 'labelled "master".'], [51.47, 'The new version dropped that name —'],
+  [53.39, 'the label is now'], [54.42, '"control-plane".'], [55.44, 'The selector matched no machine,'], [57.54, 'and every route vanished.'], [58.81, 'Twist?'],
+  [59.59, 'That config was undocumented, not in git,'], [61.93, 'and the people who built it had left.'], [64.04, 'Fix:'], [64.81, 'restore the cluster from backup,'], [66.58, 'then traffic slowly, 1% to 100%.'],
+  [69.26, 'Lesson:'], [70.06, "config that isn't in git"], [71.64, "isn't config —"], [72.72, "it's a time bomb."], [73.62, 'Follow Debug Diaries.'],
+];
+const P = { p2: 7.42, p3: 15.84, p4: 31.19, p5: 45.65, p6: 69.26 };
+const EV = [];
+const ev = (t, type, extra) => EV.push(Object.assign({ t: +t.toFixed(3), type }, extra || {}));
+
+// ---------------- network (world px; G = 100) ----------------
+const ST = {
+  you: [180, 1390, 'YOU', 'your phone'], edge: [540, 1390, 'reddit.com', 'front door'],
+  n1: [260, 1120, 'node-1', ''], n2: [540, 1120, 'node-2', 'pod A'], n3: [820, 1120, 'node-3', ''],
+  n4: [260, 880, 'node-4', ''], n5: [540, 880, 'node-5', ''], n6: [820, 880, 'node-6', 'pod B'],
+  rl: [470, 620, '', ''], rr: [610, 620, '', ''],
+};
+const pt = id => [ST[id][0], ST[id][1]];
+// octilinear auto-route: straight along the major axis, then 45°
+function route(a, b, diagFirst) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.abs(dx), Math.abs(dy));
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  if (diagFirst) { const m = [a[0] + sx * d, a[1] + sy * d]; return [a, m, b]; }
+  const m = Math.abs(dx) > Math.abs(dy) ? [b[0] - sx * d, a[1]] : [a[0], b[1] - sy * d];
+  return [a, m, b];
+}
+function poly(pts) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, L, len: L[L.length - 1] }; }
+function sub(p, len) { // points up to arc length len
+  const out = [p.pts[0]]; if (len <= 0) return out;
+  for (let i = 1; i < p.pts.length; i++) {
+    if (p.L[i] <= len) out.push(p.pts[i]);
+    else { const k = (len - p.L[i - 1]) / (p.L[i] - p.L[i - 1]); out.push([lerp(p.pts[i - 1][0], p.pts[i][0], k), lerp(p.pts[i - 1][1], p.pts[i][1], k)]); break; }
+  }
+  return out;
+}
+const at = (p, len) => { const s = sub(p, clamp(len, 0, p.len)); return s[s.length - 1]; };
+function stroke(pts, col, w, dash) {
+  if (pts.length < 2) return;
+  g.save(); g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; if (dash) g.setLineDash(dash);
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) g.arcTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 30);
+  g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); g.stroke(); g.restore();
+}
+// click line: YOU → edge → n2 → n6
+const CLICK = poly([pt('you'), pt('edge'), pt('n2'), ...route(pt('n2'), pt('n6'), true).slice(1)]);
+// route-table lines (traffic police) from the reflectors to every node
+const NODES = ['n4', 'n5', 'n6', 'n1', 'n2', 'n3'];
+const RT = NODES.map(n => { const s = ST[n][0] < 540 ? 'rl' : (ST[n][0] > 540 ? 'rr' : (n === 'n5' ? 'rl' : 'rr')); return { n, p: poly(route(pt(s), pt(n))) }; });
+// node mesh (navy) — the machines' own network
+const MESH = [poly([pt('n4'), pt('n5'), pt('n6')]), poly([pt('n1'), pt('n2'), pt('n3')]), poly([pt('n4'), pt('n1')]), poly([pt('n6'), pt('n3')])];
+
+// ---------------- timing ----------------
+const T = {
+  tip0: 0.15, tipEdge: 1.3, err: 1.4, ref1: 2.3, ref2: 3.35, pull: 6.6,
+  date: 7.5, min: 10.6, pi: 13.5, pi2: 14.6,
+  mesh: 15.0, click0: 15.9, click1: 22.4, fall: 23.9, rt0: 25.3, rt1: 29.0, ride: 29.4,
+  upg: 31.3, down: 34.2, dns: 36.2, hook: 37.7, hrs: 38.7, still: 40.8, dg: 42.5,
+  zoom: 45.4, lab: 47.5, master: 49.8, rename: 51.5, cp: 54.4, zero: 55.5, vanish: 57.5, twist: 58.8, tw1: 59.6, tw2: 61.9,
+  fix: 64.0, restore: 64.8, ramp: 66.6, lesson: 69.26, bomb: 72.7, follow: 73.6,
+};
+const RAMP = [1, 5, 10, 20, 35, 55, 80, 100];
+
+// ---------------- camera keys [t, cx, cy, z] ----------------
+const CK = [
+  [0, 370, 1330, 1.5], [1.2, 380, 1320, 1.5], [5.6, 390, 1300, 1.45], [7.0, 540, 880, 0.86], [15.2, 540, 900, 0.9],
+  [16.0, 300, 1330, 1.55], [17.4, 540, 1300, 1.45], [19.6, 560, 1080, 1.35], [22.2, 760, 950, 1.3], [23.6, 560, 880, 1.02], [30.4, 560, 900, 1.0],
+  [31.2, 560, 820, 1.05], [33.4, 560, 860, 1.0], [35.6, 600, 1050, 1.15], [41.8, 620, 1100, 1.1], [44.6, 560, 900, 0.95],
+  [46.2, 540, 760, 1.5], [53.8, 540, 760, 1.5], [55.2, 540, 860, 1.0], [58.4, 540, 860, 0.98], [59.2, 700, 380, 1.55], [63.4, 700, 390, 1.55],
+  [64.4, 560, 880, 0.98], [69.0, 560, 880, 0.98], [69.8, 540, 860, 1.05], [73.2, 540, 860, 1.05], [74.4, 540, 820, 0.86], [77, 540, 820, 0.86],
+];
+function cam(t) {
+  let i = 0; while (i < CK.length - 2 && t >= CK[i + 1][0]) i++;
+  const a = CK[i], b = CK[i + 1], k = eio(seg(t, a[0], b[0]));
+  return { x: lerp(a[1], b[1], k), y: lerp(a[2], b[2], k), z: lerp(a[3], b[3], k) };
+}
+
+// ---------------- paper texture (deterministic) ----------------
+const SX0 = 40, SY0 = 230, SX1 = 1040, SY1 = 1520;
+const paper = document.createElement('canvas'); paper.width = 1000; paper.height = 1290;
+(() => {
+  const p = paper.getContext('2d'), im = p.createImageData(1000, 1290), d = im.data;
+  for (let y = 0; y < 1290; y++) for (let x = 0; x < 1000; x++) {
+    const cloud = (hash(x >> 5, y >> 5) + hash((x >> 5) + 1, y >> 5) + hash(x >> 5, (y >> 5) + 1)) / 3;
+    let v = 1 + (cloud - .5) * .05 + (hash(x, y) - .5) * .035 - (1 - x / 1000) * 0 + (x + y) / 2290 * -.05 + .02;
+    if (hash(x * 3 + 1, y >> 2) > .996) v -= .03;
+    const o = (y * 1000 + x) * 4; d[o] = 242 * v; d[o + 1] = 238 * v; d[o + 2] = 229 * v; d[o + 3] = 255;
+  }
+  p.putImageData(im, 0, 0);
+})();
+
+// ---------------- drawing helpers ----------------
+function text(s, x, y, size, col, weight, align, halo) {
+  g.font = `${weight || 600} ${size}px ${F}`; g.textAlign = align || 'left'; g.textBaseline = 'middle';
+  if (halo !== false) { g.lineJoin = 'round'; g.strokeStyle = 'rgba(242,238,229,.92)'; g.lineWidth = size * 0.28; g.strokeText(s, x, y); }
+  g.fillStyle = col; g.fillText(s, x, y);
+}
+function stop(x, y, col, k, r) { if (k <= 0) return; r = r || 9; const s = 0.6 + 0.4 * back(clamp(k / 0.28 * 0.28 / 0.28, 0, 1)); g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.lineWidth = r * .55; g.strokeStyle = col; g.stroke(); g.restore(); }
+function ringFx(x, y, col, k, r0, r1) { if (k <= 0 || k >= 1) return; g.save(); g.globalAlpha = 1 - k; g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(x, y, lerp(r0, r1, eo(k)), 0, 7); g.stroke(); g.restore(); }
+function tip(x, y, col) { const gr = g.createRadialGradient(x, y, 0, x, y, 80); gr.addColorStop(0, col + '73'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 80, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke(); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function block(x, y, w, h, a) { if (a <= 0) return; g.save(); g.globalAlpha = a; g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 18; g.shadowOffsetY = 4; g.fillStyle = PAPER; rrect(x, y, w, h, 6); g.fill(); g.restore(); }
+function callout(x, y, bar, big, small, a, strike) { // printed callout: bar + heavy line + small line
+  if (a <= 0) return; g.save(); g.globalAlpha = Math.min(1, a * 1.4);
+  const wipe = eo(clamp(a, 0, 1)); g.beginPath(); g.rect(x - 10, y - 40, 600 * wipe + 10, 120); g.clip();
+  g.fillStyle = bar; g.fillRect(x, y - 30, 10, 84);
+  text(big, x + 24, y, 40, INK, 800); if (small) text(small, x + 24, y + 38, 24, GREY, 600);
+  if (strike > 0) { g.font = `800 40px ${F}`; const w = g.measureText(big).width; g.strokeStyle = RED; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 18, y + 2); g.lineTo(x + 30 + w * eo(strike), y + 2); g.stroke(); }
+  g.restore();
+}
+function stamp(x, y, s, col, k, rot) { if (k <= 0) return; const sc = lerp(2.2, 1, eo(clamp(k / .25, 0, 1))); g.save(); g.translate(x, y); g.rotate(rot || -0.12); g.scale(sc, sc); g.globalAlpha = clamp(k / .15, 0, 1) * .92;
+  g.font = `900 34px ${F}`; const w = g.measureText(s).width + 36; g.strokeStyle = col; g.lineWidth = 5; rrect(-w / 2, -30, w, 60, 8); g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 2); g.restore(); }
+
+// ---------------- the sheet ----------------
+function drawSheet(t) {
+  g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = PAPER; g.fillRect(SX0, SY0, SX1 - SX0, SY1 - SY0); g.restore();
+  g.drawImage(paper, SX0, SY0);
+  // cartouche (film title printed on the map)
+  g.fillStyle = INK; g.fillRect(80, 270, 10, 118);
+  text('WRONG LABEL', 106, 298, 46, INK, 900, 'left', false);
+  text('Reddit · Pi-Day outage', 106, 342, 26, INK, 700, 'left', false);
+  text('14 Mar 2023 · unofficial explainer', 106, 374, 20, GREY, 600, 'left', false);
+  // cluster panel frame
+  g.save(); g.strokeStyle = 'rgba(27,28,30,.45)'; g.setLineDash([14, 10]); g.lineWidth = 3; rrect(150, 520, 780, 700, 26); g.stroke(); g.restore();
+  text('KUBERNETES CLUSTER · legacy stack', 172, 545, 20, GREY, 700);
+}
+
+function rtState(t) { // route-table lines: 0 none, drawn → drain (red) → redraw (green)
+  return { grow: seg(t, T.rt0, T.rt1), drain: seg(t, T.down, T.down + 1.8), drain2: seg(t, T.vanish - 0.1, T.vanish + 1.2), green: seg(t, T.restore - 0.4, T.restore + 1.6) };
+}
+function drawNetwork(t) {
+  // mesh (machines' own wires, navy)
+  const mk = seg(t, T.mesh, T.mesh + 1.4);
+  if (mk > 0) MESH.forEach(p => stroke(sub(p, p.len * mk), NAVY, 15));
+  // route tables
+  const s = rtState(t);
+  RT.forEach((r, i) => {
+    const gk = seg(t, T.rt0 + i * 0.45, T.rt0 + i * 0.45 + 1.4);
+    if (t < T.down) { if (gk > 0) stroke(sub(r.p, r.p.len * gk), TEAL, 7); }
+    else if (t < T.restore - 0.4) {
+      // drained to red dashes, then gone after the cause beat
+      const left = 1 - s.drain * 0.65; const a = t < T.vanish - 0.1 ? 1 : 1 - s.drain2;
+      if (a > 0) { g.save(); g.globalAlpha = a; stroke(sub(r.p, r.p.len * left), RED, 7, [16, 12]); g.restore(); }
+    } else { const gg = seg(t, T.restore - 0.4 + i * 0.25, T.restore + 0.6 + i * 0.25); if (gg > 0) stroke(sub(r.p, r.p.len * gg), GOOD, 7); }
+  });
+  // click line
+  const ck = clickLen(t);
+  if (ck.len > 0) stroke(sub(CLICK, ck.len), ck.col, 15);
+  // stops
+  for (const id of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) { const k = seg(t, T.mesh + 0.3, T.mesh + 0.6); stop(ST[id][0], ST[id][1], NAVY, k); }
+  stop(ST.you[0], ST.you[1], ORANGE, seg(t, 0.1, 0.4), 13); stop(ST.edge[0], ST.edge[1], ORANGE, seg(t, T.tipEdge, T.tipEdge + .3), 13);
+  // control-plane capsule (falls)
+  const fk = seg(t, T.fall, T.fall + 0.45);
+  if (fk > 0) {
+    const sc = lerp(3.4, 1, eo(fk)), cx = 540, cy = 620;
+    const rim = t >= T.restore - 0.4 ? GOOD : (t >= T.down ? RED : INK);
+    g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = clamp(fk * 3, 0, 1);
+    g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 20 * (1 - fk) + 6; g.shadowOffsetY = 18 * (1 - fk) + 3;
+    g.fillStyle = '#fff'; rrect(-100, -30, 200, 60, 30); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 7; g.strokeStyle = rim; g.stroke();
+    // reflector dots inside
+    const empty = t >= T.vanish && t < T.restore - 0.4;
+    [[-70, 0], [70, 0]].forEach(([x, y]) => { g.fillStyle = empty ? '#fff' : TEAL; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); if (empty) { g.strokeStyle = RED; g.setLineDash([5, 5]); g.lineWidth = 3; g.stroke(); g.setLineDash([]); } });
+    g.restore();
+    ringFx(cx, cy, INK, seg(t, T.fall + .45, T.fall + 1.35), 40, 260); ringFx(cx, cy, TEAL, seg(t, T.fall + .55, T.fall + 1.45), 40, 200);
+    if (fk >= 1) {
+      text('CONTROL PLANE', 540, 560, 26, INK, 800, 'center');
+      const nm = t < T.rename ? 'label: master' : 'label: control-plane';
+      text(nm, 540, 684, 22, t >= T.rename ? (t >= T.restore - .4 ? GOOD : RED) : GREY, 700, 'center');
+      if (t > T.rt0 - 0.3 && t < T.upg) text('route reflectors = traffic police', 540, 714, 20, TEAL, 700, 'center');
+    }
+  }
+  // labels
+  for (const id of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) if (t > T.mesh + .5) { const [x, y, a, b] = ST[id]; text(a, x + 20, y - 26, 24, INK, 700); if (b) text(b, x + 20, y + 30, 20, GREY, 600); }
+  if (t > 0.3) { text('YOU', ST.you[0], ST.you[1] + 44, 26, INK, 800, 'center'); text('your phone', ST.you[0], ST.you[1] + 74, 20, GREY, 600, 'center'); }
+  if (t > T.tipEdge) { text('reddit.com', ST.edge[0] + 26, ST.edge[1] + 40, 26, INK, 800); text('front door', ST.edge[0] + 26, ST.edge[1] + 70, 20, GREY, 600); }
+  // error at the front door (hook) and at node-2 (break)
+  if (t > T.err && t < T.pull + 0.6) { const k = seg(t, T.err, T.err + .3); const pulse = (t - T.err) % 1.0;
+    g.save(); g.globalAlpha = k; g.fillStyle = '#fff'; g.beginPath(); g.arc(ST.edge[0], ST.edge[1], 17, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = RED; g.stroke(); g.restore();
+    ringFx(ST.edge[0], ST.edge[1], RED, pulse, 20, 70);
+    callout(140, 1235, RED, 'ERROR PAGE', 'no feed, no posts', seg(t, T.err, T.err + .6));
+    callout(130, 1530 - 0, ORANGE, '', '', 0);
+  }
+  if (t > T.ref1 && t < T.pull + .6) { const n = t > T.ref2 ? 2 : 1; text(`refresh ×${n}`, ST.edge[0] + 30, ST.edge[1] - 46, 26, ORANGE, 800, 'center'); }
+  if (t > T.down && t < T.restore - .4) { const p = at(CLICK, CLICK.L[2] + 10);
+    const pulse = ((t - T.down) % 1.1) / 1.1; ringFx(ST.n2[0], ST.n2[1], RED, pulse, 18, 80);
+    g.save(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ST.n2[0], ST.n2[1], 17, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = RED; g.stroke(); g.restore(); }
+  // pen tips
+  if (ck.tip) tip(ck.tip[0], ck.tip[1], ck.col);
+  RT.forEach((r, i) => { const a = T.rt0 + i * 0.45; if (t > a && t < a + 1.4) tip(...at(r.p, r.p.len * seg(t, a, a + 1.4)), TEAL);
+    const b = T.restore - 0.4 + i * 0.25; if (t > b && t < b + 1.0) tip(...at(r.p, r.p.len * seg(t, b, b + 1.0)), GOOD); });
+}
+function clickLen(t) {
+  // hook: YOU → edge then retries; ride: full path; break: stops at node-2; fix: green redraw
+  if (t < T.mesh) { const k = seg(t, T.tip0, T.tipEdge); const L = CLICK.L[1] * eo(k); const tp = k < 1 ? at(CLICK, L) : null;
+    let tipr = tp; if (t > T.ref1 && t < T.ref1 + .8) tipr = at(CLICK, CLICK.L[1] * eo(seg(t, T.ref1, T.ref1 + .8))); if (t > T.ref2 && t < T.ref2 + .8) tipr = at(CLICK, CLICK.L[1] * eo(seg(t, T.ref2, T.ref2 + .8)));
+    return { len: L, col: ORANGE, tip: tipr }; }
+  if (t < T.click0) return { len: CLICK.L[1], col: ORANGE, tip: null };
+  if (t < T.down) { const L = CLICK.L[1] + (CLICK.len - CLICK.L[1]) * seg(t, T.click0 + .6, T.click1); return { len: L, col: ORANGE, tip: L < CLICK.len ? at(CLICK, L) : null }; }
+  if (t < T.ramp) { return { len: CLICK.L[2], col: RED, tip: null }; }
+  const L = CLICK.len * seg(t, T.ramp, T.ramp + 2.0); return { len: L, col: GOOD, tip: L < CLICK.len ? at(CLICK, L) : null };
+}
+
+// ---------------- annotations on the sheet ----------------
+function drawAnnotations(t) {
+  // Pi Day
+  const pa = seg(t, T.pi, T.pi + .6) * (1 - seg(t, P.p3 - .4, P.p3));
+  if (pa > 0) { block(600, 262, 400, 150, pa); g.save(); g.globalAlpha = pa; text('π', 640, 338, 96, RED, 800, 'left', false); text('Pi Day', 730, 312, 36, INK, 800, 'left', false); text('3.14 → 314 min', 730, 360, 28, GREY, 700, 'left', false); g.restore(); }
+  // upgrade callout
+  const ua = seg(t, T.upg, T.upg + .6) * (1 - seg(t, T.zoom - .3, T.zoom));
+  if (ua > 0) { block(640, 400, 360, 104, ua); callout(660, 432, RED, 'v1.23 → v1.24', 'Kubernetes upgrade', ua); }
+  if (t > T.down && t < T.zoom) { stamp(800, 1010, 'SITE DOWN', RED, seg(t, T.down, T.down + .6), 0.1); }
+  // wrong guesses
+  const gx = 590, ga = 1 - seg(t, T.zoom - .3, T.zoom);
+  if (t > T.dns && ga > 0) { block(gx - 20, 1215, 450, 270, ga * .96); callout(gx, 1250, RED, 'DNS?', 'in-cluster lookups failing', seg(t, T.dns, T.dns + .5) * ga, seg(t, T.hook - .4, T.hook)); }
+  if (t > T.hook && ga > 0) callout(gx, 1330, RED, 'WEBHOOKS?', 'removed — no recovery', seg(t, T.hook, T.hook + .5) * ga, seg(t, T.still, T.still + .5));
+  if (t > T.dg && ga > 0) callout(gx, 1410, RED, 'DOWNGRADE?', 'no supported path', seg(t, T.dg, T.dg + .5) * ga, seg(t, T.dg + 1.6, T.dg + 2.1));
+  // label clue block
+  const la = seg(t, T.lab - .3, T.lab + .3) * (1 - seg(t, T.cp + .6, T.cp + 1.0));
+  if (la > 0) {
+    block(230, 718, 620, 220, la); g.save(); g.globalAlpha = la;
+    text('route-reflector selector  (illustrative)', 252, 746, 18, GREY, 700, 'left', false);
+    text('nodeSelector:', 252, 784, 22, INK, 700, 'left', false);
+    const mk = seg(t, T.master, T.master + .5);
+    g.fillStyle = 'rgba(227,0,43,' + (0.14 * mk) + ')'; g.fillRect(268, 800, 520 * mk, 36);
+    text('node-role.kubernetes.io/master', 276, 818, 26, t > T.rename ? RED : INK, 800, 'left', false);
+    if (t > T.rename) { const rk = seg(t, T.rename, T.rename + .6); text('nodes after v1.24:', 252, 862, 22, INK, 700, 'left', false);
+      g.globalAlpha = la * rk; text('node-role.kubernetes.io/control-plane', 276, 898, 24, NAVY, 800, 'left', false); }
+    g.restore();
+  }
+  if (t > T.zero && t < T.restore - .4) { const za = seg(t, T.zero, T.zero + .4); block(330, 1240, 420, 110, za); g.save(); g.globalAlpha = za; text('selector matched', 540, 1272, 24, GREY, 700, 'center', false); text('0 nodes', 540, 1318, 44, RED, 900, 'center', false); g.restore(); }
+  if (t > T.vanish && t < T.restore - .4) stamp(540, 760, 'ROUTES GONE', RED, seg(t, T.vanish, T.vanish + .6), -0.08);
+  // twist panel (top margin)
+  const ta = seg(t, T.twist, T.twist + .5) * (1 - seg(t, T.fix - .4, T.fix));
+  if (ta > 0) { block(440, 262, 570, 250, ta); g.save(); g.globalAlpha = ta;
+    text('TWIST · that config was…', 466, 296, 26, RED, 900, 'left', false);
+    const rows = [['undocumented', T.tw1], ['not in git', T.tw1 + 1.0], ['authors had left', T.tw2]];
+    rows.forEach(([s, a], i) => { const k = seg(t, a, a + .4); if (k <= 0) return; g.globalAlpha = ta * k; g.strokeStyle = RED; g.lineWidth = 5; g.strokeRect(470, 336 + i * 56, 30, 30);
+      g.beginPath(); g.moveTo(476, 342 + i * 56); g.lineTo(494, 360 + i * 56); g.moveTo(494, 342 + i * 56); g.lineTo(476, 360 + i * 56); g.stroke(); text(s, 520, 352 + i * 56, 32, INK, 800, 'left', false); });
+    g.restore(); }
+  // fix callout
+  const fa = seg(t, T.fix, T.fix + .5) * (1 - seg(t, T.lesson - .3, T.lesson));
+  if (fa > 0) { block(570, 1215, 440, 190, fa); callout(590, 1250, GOOD, 'RESTORE', 'control plane from backup', fa); callout(590, 1340, GOOD, 'RAMP 1→100%', 'traffic, step by step', seg(t, T.ramp, T.ramp + .5) * fa); }
+  if (t > T.ramp + 2.0 && t < T.lesson) stamp(800, 1010, 'BACK UP', GOOD, seg(t, T.ramp + 2.0, T.ramp + 2.6), 0.1);
+  // lesson + end card (printed)
+  const va = seg(t, T.lesson, T.lesson + .6);
+  if (va > 0) { g.save(); g.globalAlpha = .6 * va; g.fillStyle = PAPER; g.fillRect(SX0, 520, SX1 - SX0, 720); g.restore();
+    block(110, 620, 860, 380, va); g.save(); g.globalAlpha = va; g.fillStyle = GOOD; g.fillRect(140, 660, 12, 300);
+    text('LESSON', 176, 684, 28, GOOD, 900, 'left', false);
+    text("Config that isn't in git", 176, 748, 50, INK, 900, 'left', false);
+    const bk = seg(t, T.bomb, T.bomb + .4); g.globalAlpha = va * seg(t, 71.6, 72.0); text("isn't config.", 176, 816, 50, INK, 900, 'left', false);
+    g.globalAlpha = va * bk; text("It's a time bomb.", 176, 900, 62, RED, 900, 'left', false); g.restore(); }
+  const ea = seg(t, T.follow, T.follow + .6);
+  if (ea > 0) { block(110, 1040, 860, 170, ea); g.save(); g.globalAlpha = ea; g.fillStyle = INK; g.fillRect(140, 1068, 12, 114);
+    text('Follow Debug Diaries', 176, 1100, 50, INK, 900, 'left', false); text('@debugdiaries.io · one real bug a day', 176, 1158, 28, GREY, 700, 'left', false); g.restore(); }
+}
+
+// ---------------- screen space: tag, counter, progress line, subtitles ----------------
+const ROWS = [
+  { a: T.date - .3, b: P.p2 + 3.0, lab: 'DATE', val: '14·03·2023', unit: '' },
+  { a: P.p2 + 3.0, b: P.p3 - .2, lab: 'DOWN', val: '314', unit: 'MIN' },
+  { a: T.hrs - .2, b: T.zoom, lab: 'FIX-FORWARD', val: '2+', unit: 'HRS' },
+];
+function counter(t) {
+  let row = ROWS.find(r => t >= r.a && t < r.b), land = row ? row.a + .5 : 0, val = row ? row.val : '';
+  let unit = row ? row.unit : '', lab = row ? row.lab : '';
+  if (!row && t >= T.ramp - .1 && t < T.lesson) { const i = clamp(Math.floor((t - T.ramp) / ((T.lesson - .3 - T.ramp) / RAMP.length)), 0, RAMP.length - 1); val = String(RAMP[i]); unit = '%'; lab = 'TRAFFIC'; land = T.ramp + i * ((T.lesson - .3 - T.ramp) / RAMP.length); row = 1; }
+  if (!row) return;
+  const x = 36, y = 40, w = 560, h = 110;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = '#23211F'; rrect(x, y, w, h, 14); g.fill(); g.restore();
+  g.fillStyle = '#5a554e'; [[x + 14, y + 14], [x + w - 14, y + 14], [x + 14, y + h - 14], [x + w - 14, y + h - 14]].forEach(([a, b]) => { g.beginPath(); g.arc(a, b, 5, 0, 7); g.fill(); });
+  text(lab, x + 34, y + h / 2, 26, '#E9E3D6', 800, 'left', false);
+  const k = seg(t, land, land + .5); const cw = 40, chars = val.split(''), x0 = x + w - 34 - (unit ? 70 : 0) - chars.length * (cw + 4);
+  chars.forEach((c, i) => { const cx = x0 + i * (cw + 4); g.fillStyle = '#EFE7D4'; rrect(cx, y + 24, cw, 62, 6); g.fill();
+    if (k < 1 && /\d/.test(c)) { g.save(); g.beginPath(); g.rect(cx, y + 24, cw, 62); g.clip(); g.globalAlpha = .5; const off = (1 - eo(k)) * 300 + i * 20;
+      for (let q = -2; q <= 2; q++) text(String((+c + q + Math.floor(off / 62) + 10) % 10), cx + cw / 2, y + 55 + q * 62 + (off % 62), 44, INK, 900, 'center', false); g.restore(); }
+    else text(c, cx + cw / 2, y + 57, 44, INK, 900, 'center', false); });
+  if (unit) text(unit, x + w - 30, y + h / 2, 24, '#E9E3D6', 800, 'right', false);
+}
+const STEPS = [['IMPACT', 0], ['INVESTIGATE', 36.15], ['CLUE', 46.61], ['ROOT CAUSE', 54.42], ['FIX', 64.04]];
+function progress(t) {
+  const y = 1842, x0 = 110, x1 = 970, n = STEPS.length, dx = (x1 - x0) / (n - 1);
+  let cur = 0; STEPS.forEach((s, i) => { if (t >= s[1]) cur = i; });
+  const nx = cur < n - 1 ? STEPS[cur + 1][1] : DUR; const frac = cur < n - 1 ? Math.min(1, seg(t, STEPS[cur][1], STEPS[cur][1] + 1.0)) : 1;
+  g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(242,238,229,.25)'; g.lineWidth = 10; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+  const col = t >= 64.04 ? GOOD : (t >= 33.52 ? RED : ORANGE);
+  const head = x0 + dx * Math.max(0, cur - 1 + frac) + (cur === 0 ? 0 : 0);
+  const hx = cur === 0 ? x0 : x0 + dx * (cur - 1) + dx * frac;
+  g.strokeStyle = col; g.beginPath(); g.moveTo(x0, y); g.lineTo(hx, y); g.stroke(); g.restore();
+  STEPS.forEach((s, i) => { const x = x0 + dx * i, on = i <= cur; g.fillStyle = on ? '#fff' : '#3a3734'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = on ? col : 'rgba(242,238,229,.35)'; g.stroke();
+    text(s[0], x, y - 36, 20, on ? '#F2EEE5' : 'rgba(242,238,229,.45)', 800, 'center', false); });
+}
+function tag() {
+  g.save(); g.fillStyle = PAPER; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 12; rrect(700, 52, 344, 58, 8); g.fill(); g.restore();
+  g.fillStyle = RED; g.fillRect(700, 52, 10, 58); text('DEBUG DIARIES · #037', 870, 82, 24, INK, 900, 'center', false);
+}
+function subs(t) {
+  let cur = null; for (const s of SUB) if (t >= s[0] - .05) cur = s; if (!cur || t > 75.4) return;
+  const k = seg(t, cur[0] - .05, cur[0] + .15);
+  g.font = `800 44px ${F}`; let size = 44; while (g.measureText(cur[1]).width > 960 && size > 30) { size -= 2; g.font = `800 ${size}px ${F}`; }
+  const w = g.measureText(cur[1]).width + 56, x = (W - w) / 2, y = 1640;
+  g.save(); g.globalAlpha = .4 + .6 * k; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18; g.fillStyle = PAPER; rrect(x, y, w, 84, 10); g.fill(); g.restore();
+  text(cur[1], W / 2, y + 43, size, INK, 800, 'center', false);
+}
+
+// ---------------- events for the score ----------------
+(function buildEV() {
+  ev(T.tip0, 'glide', { d: T.tipEdge - T.tip0 }); ev(0.12, 'pop'); ev(T.tipEdge, 'pop'); ev(T.err, 'fail');
+  ev(T.ref1, 'glide', { d: .8 }); ev(T.ref1 + .8, 'fail', { soft: 1 }); ev(T.ref2, 'glide', { d: .8 }); ev(T.ref2 + .8, 'fail', { soft: 1 }); ev(T.pull, 'whoosh');
+  ev(T.date, 'ratchet'); ev(P.p2 + 3.0, 'ratchet'); ev(T.pi, 'chime');
+  ev(T.mesh, 'line', { v: 1 }); ev(T.mesh + .4, 'pop'); ev(T.click0 + .6, 'glide', { d: T.click1 - T.click0 - .6 }); ev(T.click0 + .6, 'line', { v: 2 });
+  [ST.n2, ST.n6].forEach((_, i) => ev(i ? T.click1 : T.click0 + 2.5, 'pop'));
+  ev(T.fall - .4, 'whistle'); ev(T.fall + .45, 'fall'); ev(T.fall + .5, 'line', { v: 3 });
+  RT.forEach((r, i) => { ev(T.rt0 + i * .45, 'glide', { d: 1.4, soft: 1 }); ev(T.rt0 + i * .45 + 1.4, 'pop'); });
+  ev(T.upg, 'chime'); ev(T.down - .9, 'silence'); ev(T.down, 'fail'); ev(T.down, 'stop');
+  ev(T.dns, 'stamp'); ev(T.hook - .3, 'strike'); ev(T.hook, 'stamp'); ev(T.still, 'strike'); ev(T.hrs, 'ratchet'); ev(T.dg, 'stamp'); ev(T.dg + 1.7, 'strike');
+  ev(T.zoom - .8, 'silence'); ev(T.lab, 'pop'); ev(T.master, 'tick'); ev(T.rename, 'tick'); ev(T.cp, 'chime'); ev(T.zero, 'fail'); ev(T.vanish, 'stamp'); ev(T.vanish, 'drain');
+  ev(T.twist, 'chime'); ev(T.tw1, 'tick'); ev(T.tw1 + 1.0, 'tick'); ev(T.tw2, 'tick');
+  ev(T.fix, 'go'); ev(T.restore - .4, 'glide', { d: 2.2 }); RT.forEach((r, i) => ev(T.restore + .6 + i * .25, 'pop', { good: 1 }));
+  ev(T.ramp, 'glide', { d: 2 }); RAMP.forEach((v, i) => ev(T.ramp + i * ((T.lesson - .3 - T.ramp) / RAMP.length), 'ratchet', { soft: 1 }));
+  ev(T.ramp + 2.0, 'stamp'); ev(T.lesson - .6, 'silence'); ev(T.lesson, 'chime'); ev(T.bomb, 'fail', { soft: 1 }); ev(T.follow, 'chime'); ev(T.follow, 'end');
+  EV.sort((a, b) => a.t - b.t);
+})();
+
+function renderFull(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = TABLE; g.fillRect(0, 0, W, H);
+  const c = cam(t); g.setTransform(c.z, 0, 0, c.z, W / 2 - c.x * c.z, H / 2 - c.y * c.z);
+  drawSheet(t); drawNetwork(t); drawAnnotations(t);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  // vignette + bottom band for subtitles/progress
+  const vg = g.createRadialGradient(W / 2, H / 2, 600, W / 2, H / 2, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 1560, 0, 1920); bg.addColorStop(0, 'rgba(27,25,24,0)'); bg.addColorStop(.35, 'rgba(27,25,24,.92)'); bg.addColorStop(1, 'rgba(27,25,24,1)'); g.fillStyle = bg; g.fillRect(0, 1560, W, 360);
+  counter(t); tag(); subs(t); progress(t);
+}
+window.DUR = DUR; window.EV = EV;
+window.render = t => renderFull(t);
+document.fonts.load(`700 20px Inter`, 'Ab12').then(() => document.fonts.ready).then(() => { window.render(0); window.READY = true; });
+</script>
+</body></html>

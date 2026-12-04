@@ -1,0 +1,11 @@
+तुमने Reddit खोला, और बस error page. Refresh किया, फिर refresh... कुछ नहीं. आख़िर Reddit को हुआ क्या?
+---
+चौदह March, दो हज़ार तेईस. Reddit पूरे तीन सौ चौदह minutes down रहा. और मज़े की बात? उस दिन Pi Day था. तीन point एक चार.
+---
+तुम्हारा एक click, Reddit के Kubernetes cluster में पहुँचता है. वहाँ उसे एक machine से दूसरी machine तक जाना है. रास्ता बताते हैं route reflectors, यानी cluster के traffic police, जो हर machine को बताते हैं कि कौन सा रास्ता कहाँ जाता है.
+---
+उस दिन team Kubernetes upgrade कर रही थी. Upgrade शुरू हुआ, और दो minute में site गिर गई. पहला शक DNS पर, फिर webhooks पर. दो घंटे से ज़्यादा fix try किया, पर cluster नहीं सुधरा. और Kubernetes में downgrade का कोई supported तरीका ही नहीं.
+---
+असली वजह, एक label. Traffic police उन machines पर चलते थे जिन पर label था master. नए version में ये नाम हट गया, अब label है control-plane. Selector को कोई machine मिली ही नहीं, और सारे routes गायब. Twist? ये config ना documented थी, ना git में, और इसे बनाने वाले company छोड़ चुके थे. Fix: backup से cluster restore, और traffic धीरे-धीरे, एक percent से सौ तक.
+---
+सबक: जो config git में नहीं, वो config नहीं, time bomb है. Follow करो Debug Diaries.
