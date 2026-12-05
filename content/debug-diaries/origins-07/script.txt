@@ -1,0 +1,11 @@
+Python... नाम सुनते ही दिमाग में साँप आता है ना? पर सच ये है, इस language का नाम साँप पर रखा ही नहीं गया था. ये कहानी शुरू होती है, एक Christmas hobby project से.
+---
+December 1989, Amsterdam. Guido van Rossum, CWI नाम के research institute में काम करते थे. Christmas की छुट्टियों के लिए उन्हें चाहिए था, एक hobby project.
+---
+तो उन्होंने एक नई scripting language लिखनी शुरू की. अब बारी आई नाम की. और उस वक्त Guido पढ़ रहे थे, एक British comedy show की scripts.
+---
+वो show था, Monty Python's Flying Circus. Guido को चाहिए था एक नाम, जो छोटा हो, unique हो, और थोड़ा mysterious भी. बस, language का नाम रख दिया Python.
+---
+February 1991 में Python पहली बार public हुआ, Usenet पर. और आज भी Python के docs में examples मिलते हैं, spam और eggs. उसी comedy show का मज़ाक. आज यही hobby project, AI से लेकर web तक, हर जगह चलता है.
+---
+तो अगली बार कोई पूछे, Python का मतलब साँप? बोलना, नाम एक comedy show से आया था. Follow करो Debug Diaries.
