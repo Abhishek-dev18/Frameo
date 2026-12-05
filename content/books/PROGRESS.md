@@ -2,7 +2,7 @@
 
 | Slot | Book | Last EP done |
 |---|---|---|
-| A | Atomic Habits (sketchnote) | 6 |
+| A | Atomic Habits (sketchnote) | 7 |
 | B | The Psychology of Money (risograph) | 5 |
 | C | Ikigai (ink-wash) | 5 |
 | D | Thinking, Fast and Slow (chalkboard) | 5 |
@@ -36,3 +36,4 @@
 - 2026-12-04 · C · Ikigai EP05/12 "Moai: a small circle of friends for life" (kitty-party hook; book: members pay a set amount monthly into a common fund for meetings, meals, games like go/shogi, help for a member in trouble; why: less alone, Holt-Lunstad 2010 meta-analysis 148 studies ~50% better survival odds; catch: observational not proof, real thing is company not money; action: 3–4 friends, one fixed day a week) (ink-wash, kit-ikigai reused, 59.6 s)
 - 2026-12-04 · D · EP05/30 · Thinking, Fast and Slow "Cognitive ease: familiar feels true" (family-group forward hook: new Rs 2000 note has a GPS chip, 1st time haha, 5th time maybe true?; easy for the brain = familiar/clear/simple → fast brain says "sounds right"; familiar via repetition; RBI said no chip; wipe: "heard it so often, it must be true" → familiar ≠ true, Hasher et al. 1977 repeated statements rated truer, Fazio et al. 2015 even when people knew the answer; action: before forwarding ask "proof, or just seen it often?", check one trusted source) (chalkboard, kit-thinking reused, 66.0 s) · OnePage-ThinkingFastSlow-EP05.mp4
 - 2026-12-04 · E · Rich Dad Poor Dad EP05/12 "Three cash-flow patterns: poor, middle class, rich" (salary 20k → 40k, month-end ₹0 hook; Kiyosaki's view: poor salary → expenses, middle class salary → liabilities (EMIs, cards) → expenses, rich assets → income → more assets; raise spent on phone EMI + car loan: "which way it flows" beats "how much you earn"; other side: diagram simple, life isn't, assets carry risk, for most people salary buys the first asset; action: sort last month's spending into expenses / EMIs / money that comes back) (midcentury-toon, kit-richdad reused, 70.2 s)
+- 2026-12-05 · A · Atomic Habits EP07/20 "Implementation intention: what, when, where" ("from tomorrow: gym!" said again and tomorrow never comes hook; plan card I WILL / AT / IN, yellow on time + place; our example: not "from tomorrow I'll study" but study 20 min / 7 pm every evening / study table, at 7 the brain knows; why: UK exercise study in the book (Milne, Orbell & Sheeran 2002) 91% vs 35-38% exercised weekly; catch: a plan is not magic, Carrera et al. 2018 gym field study: plans alone added no visits; action: pick one habit, write one line I will X at T in P) (sketchnote, kit-atomic reused, 62.6 s)
