@@ -4,7 +4,7 @@
 |---|---|---|
 | A | Atomic Habits (sketchnote) | 7 |
 | B | The Psychology of Money (risograph) | 6 |
-| C | Ikigai (ink-wash) | 5 |
+| C | Ikigai (ink-wash) | 6 |
 | D | Thinking, Fast and Slow (chalkboard) | 5 |
 | E | Rich Dad Poor Dad (midcentury-toon) | 5 |
 
@@ -38,3 +38,4 @@
 - 2026-12-04 · E · Rich Dad Poor Dad EP05/12 "Three cash-flow patterns: poor, middle class, rich" (salary 20k → 40k, month-end ₹0 hook; Kiyosaki's view: poor salary → expenses, middle class salary → liabilities (EMIs, cards) → expenses, rich assets → income → more assets; raise spent on phone EMI + car loan: "which way it flows" beats "how much you earn"; other side: diagram simple, life isn't, assets carry risk, for most people salary buys the first asset; action: sort last month's spending into expenses / EMIs / money that comes back) (midcentury-toon, kit-richdad reused, 70.2 s)
 - 2026-12-05 · A · Atomic Habits EP07/20 "Implementation intention: what, when, where" ("from tomorrow: gym!" said again and tomorrow never comes hook; plan card I WILL / AT / IN, yellow on time + place; our example: not "from tomorrow I'll study" but study 20 min / 7 pm every evening / study table, at 7 the brain knows; why: UK exercise study in the book (Milne, Orbell & Sheeran 2002) 91% vs 35-38% exercised weekly; catch: a plan is not magic, Carrera et al. 2018 gym field study: plans alone added no visits; action: pick one habit, write one line I will X at T in P) (sketchnote, kit-atomic reused, 62.6 s)
 - 2026-12-05 · B · Psychology of Money EP06/20 "Tails: a few events decide most of the result" (producer hook: 10 films, 7 flop / 2 OK / 1 blockbuster, still a profit, right every time?; book's idea: big results come from a few rare events, the tails, wrong often and still win; book's data: J.P. Morgan on the Russell 3000 1980–2014, ~40% of companies lost 70%+ and never recovered, ~7% made nearly all the gains; catch: can't know the hit in advance, tails in behaviour too, a few scary moments not the calm years decide the result; action: write one line "if the market falls 30%, I will …" decided calmly now; no quote) (risograph, kit-money reused, 62.8 s)
+- 2026-12-05 · C · Ikigai EP06/12 "Long life: an active mind, less stress, good sleep" (2 am reels + tension, why so tired? hook; three small ensos active mind / less stress / good sleep; book: something new each day (song, route, recipe) builds new connections, a little stress is fine but constant stress ages the body, sleep makes melatonin which per the book drops after 30; catch: melatonin as anti-aging is the book's claim not proof, a pill is no shortcut, CDC: adults need 7+ hours; action: phone away 30 min before bed, learn one small new thing tomorrow; no quote) (ink-wash, kit-ikigai reused, 58.6 s)
