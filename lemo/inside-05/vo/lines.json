@@ -1,0 +1,255 @@
+[
+ {
+  "id": "v1",
+  "hi": "Play दबाया, और video तुरंत चल गया. पर ये video आया कहाँ से? हज़ारों kilometre दूर से? चलो, अंदर चलते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Play dabaya, aur video turant chal gaya.",
+    "en": "You hit play, and the video starts at once."
+   },
+   {
+    "t": 2.455,
+    "hg": "Par ye video aaya kahan se?",
+    "en": "But where did this video come from?"
+   },
+   {
+    "t": 4.106,
+    "hg": "Hazaaron kilometre door se?",
+    "en": "Thousands of kilometres away?"
+   },
+   {
+    "t": 5.651,
+    "hg": "Chalo, andar chalte hain.",
+    "en": "Let's go inside."
+   }
+  ]
+ },
+ {
+  "id": "v2",
+  "hi": "ये पूरी धरती है. Video की original copy, किसी दूर के data centre में रखी है. Fibre में light भी time लेती है, हर kilometre पर लगभग पाँच microseconds. और हर request को, ये लंबा रास्ता आना-जाना पड़ता.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ye poori dharti hai.",
+    "en": "This is the whole Earth."
+   },
+   {
+    "t": 1.606,
+    "hg": "Video ki original copy,",
+    "en": "The video's original copy"
+   },
+   {
+    "t": 3.23,
+    "hg": "kisi door ke data centre mein rakhi hai.",
+    "en": "sits in a far-away data centre."
+   },
+   {
+    "t": 5.301,
+    "hg": "Fibre mein light bhi time leti hai,",
+    "en": "Even light takes time in fibre:"
+   },
+   {
+    "t": 7.215,
+    "hg": "har km par lagbhag paanch microseconds.",
+    "en": "about five microseconds per kilometre."
+   },
+   {
+    "t": 10.168,
+    "hg": "Aur har request ko ye lamba raasta",
+    "en": "And every request would travel"
+   },
+   {
+    "t": 11.443,
+    "hg": "aana-jaana padta.",
+    "en": "that long road, there and back."
+   }
+  ]
+ },
+ {
+  "id": "v3",
+  "hi": "इसलिए Netflix जैसी services, video की copies आपके शहर के पास रखती हैं. इसे कहते हैं CDN, यानी Content Delivery Network. Netflix के ऐसे servers, दुनिया में लगभग एक हज़ार जगहों पर लगे हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Isliye Netflix jaisi services, copies",
+    "en": "So services like Netflix keep copies"
+   },
+   {
+    "t": 2.0,
+    "hg": "aapke shehar ke paas rakhti hain.",
+    "en": "near your city."
+   },
+   {
+    "t": 4.901,
+    "hg": "Ise kehte hain CDN, Content Delivery Network.",
+    "en": "This is a CDN, a Content Delivery Network."
+   },
+   {
+    "t": 8.835,
+    "hg": "Netflix ke aise servers, duniya mein",
+    "en": "Netflix has servers like these"
+   },
+   {
+    "t": 10.2,
+    "hg": "lagbhag ek hazaar jagahon par hain.",
+    "en": "in about a thousand places worldwide."
+   }
+  ]
+ },
+ {
+  "id": "v4",
+  "hi": "चलो अंदर, आपके internet provider की building में. यहाँ racks में, Netflix के अपने cache servers लगे हैं. इनका नाम है Open Connect. और Netflix का सारा video, इन्हीं servers से आता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Chalo andar,",
+    "en": "Let's go inside"
+   },
+   {
+    "t": 0.802,
+    "hg": "aapke internet provider ki building mein.",
+    "en": "your internet provider's building."
+   },
+   {
+    "t": 2.621,
+    "hg": "Yahan racks mein Netflix ke apne cache servers.",
+    "en": "Here, in racks: Netflix's own cache servers."
+   },
+   {
+    "t": 5.683,
+    "hg": "Inka naam hai Open Connect.",
+    "en": "They're called Open Connect."
+   },
+   {
+    "t": 7.251,
+    "hg": "Netflix ka saara video inhi servers se aata hai.",
+    "en": "All of Netflix's video comes from these servers."
+   }
+  ]
+ },
+ {
+  "id": "v5",
+  "hi": "पर एक server में सब कुछ नहीं समाता. इसलिए रात को, जब internet खाली होता है, Netflix पहले से तय करके, shows इन servers में भर देता है. इसे कहते हैं off-peak fill.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Par ek server mein sab kuch nahi samaata.",
+    "en": "But not everything fits in one server."
+   },
+   {
+    "t": 2.207,
+    "hg": "Isliye raat ko, jab internet khaali hota hai,",
+    "en": "So at night, when the internet is quiet,"
+   },
+   {
+    "t": 4.964,
+    "hg": "Netflix pehle se tay karke,",
+    "en": "Netflix decides in advance"
+   },
+   {
+    "t": 6.7,
+    "hg": "shows in servers mein bhar deta hai.",
+    "en": "and fills these servers with shows."
+   },
+   {
+    "t": 8.89,
+    "hg": "Ise kehte hain off-peak fill.",
+    "en": "That's called the off-peak fill."
+   }
+  ]
+ },
+ {
+  "id": "v6",
+  "hi": "अब server के अंदर. Video एक बड़ी file नहीं है. वो छोटे chunks में कटा है. Apple की guide कहती है, हर chunk करीब छह seconds का. और हर chunk, कई qualities में रखा है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ab server ke andar.",
+    "en": "Now, inside the server."
+   },
+   {
+    "t": 1.263,
+    "hg": "Video ek badi file nahi hai.",
+    "en": "The video isn't one big file."
+   },
+   {
+    "t": 2.926,
+    "hg": "Wo chhote chunks mein kata hai.",
+    "en": "It's cut into small chunks."
+   },
+   {
+    "t": 4.508,
+    "hg": "Apple ki guide kehti hai,",
+    "en": "Apple's guide says"
+   },
+   {
+    "t": 5.984,
+    "hg": "har chunk kareeb chhe seconds ka.",
+    "en": "each chunk is about six seconds."
+   },
+   {
+    "t": 7.888,
+    "hg": "Aur har chunk, kai qualities mein rakha hai.",
+    "en": "And every chunk is stored in many qualities."
+   }
+  ]
+ },
+ {
+  "id": "v7",
+  "hi": "आपका player, हर chunk से पहले speed देखता है. Speed गिरी, तो अगला chunk low quality में. Speed लौटी, तो फिर HD. इसलिए video रुकता नहीं, बस थोड़ी देर धुंधला होता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Aapka player, har chunk se pehle speed dekhta hai.",
+    "en": "Before each chunk, your player checks the speed."
+   },
+   {
+    "t": 2.896,
+    "hg": "Speed giri, toh agla chunk low quality mein.",
+    "en": "Speed drops: the next chunk comes in low quality."
+   },
+   {
+    "t": 6.447,
+    "hg": "Speed lauti, toh phir HD.",
+    "en": "Speed's back: HD again."
+   },
+   {
+    "t": 8.133,
+    "hg": "Isliye video rukta nahi,",
+    "en": "That's why the video doesn't stop,"
+   },
+   {
+    "t": 9.528,
+    "hg": "bas thodi der dhundhla hota hai.",
+    "en": "it just turns a bit blurry for a while."
+   }
+  ]
+ },
+ {
+  "id": "v8",
+  "hi": "तो राज़ ये है: पास की copy, छोटे chunks, और सही quality. यही है play दबाते ही video चलने का तरीका. Follow करो Debug Diaries.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Toh raaz ye hai:",
+    "en": "So here's the secret:"
+   },
+   {
+    "t": 1.421,
+    "hg": "paas ki copy, chhote chunks, aur sahi quality.",
+    "en": "a nearby copy, small chunks, the right quality."
+   },
+   {
+    "t": 5.066,
+    "hg": "Yahi hai play dabate hi video chalne ka tareeka.",
+    "en": "That's how a video starts the moment you hit play."
+   },
+   {
+    "t": 8.107,
+    "hg": "Follow karo Debug Diaries.",
+    "en": "Follow Debug Diaries."
+   }
+  ]
+ }
+]

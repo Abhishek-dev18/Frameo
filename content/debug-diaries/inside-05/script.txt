@@ -1,0 +1,15 @@
+Play दबाया, और video तुरंत चल गया. पर ये video आया कहाँ से? हज़ारों kilometre दूर से? चलो, अंदर चलते हैं.
+---
+ये पूरी धरती है. Video की original copy, किसी दूर के data centre में रखी है. Fibre में light भी time लेती है, हर kilometre पर लगभग पाँच microseconds. और हर request को, ये लंबा रास्ता आना-जाना पड़ता.
+---
+इसलिए Netflix जैसी services, video की copies आपके शहर के पास रखती हैं. इसे कहते हैं CDN, यानी Content Delivery Network. Netflix के ऐसे servers, दुनिया में लगभग एक हज़ार जगहों पर लगे हैं.
+---
+चलो अंदर, आपके internet provider की building में. यहाँ racks में, Netflix के अपने cache servers लगे हैं. इनका नाम है Open Connect. और Netflix का सारा video, इन्हीं servers से आता है.
+---
+पर एक server में सब कुछ नहीं समाता. इसलिए रात को, जब internet खाली होता है, Netflix पहले से तय करके, shows इन servers में भर देता है. इसे कहते हैं off-peak fill.
+---
+अब server के अंदर. Video एक बड़ी file नहीं है. वो छोटे chunks में कटा है. Apple की guide कहती है, हर chunk करीब छह seconds का. और हर chunk, कई qualities में रखा है.
+---
+आपका player, हर chunk से पहले speed देखता है. Speed गिरी, तो अगला chunk low quality में. Speed लौटी, तो फिर HD. इसलिए video रुकता नहीं, बस थोड़ी देर धुंधला होता है.
+---
+तो राज़ ये है: पास की copy, छोटे chunks, और सही quality. यही है play दबाते ही video चलने का तरीका. Follow करो Debug Diaries.
