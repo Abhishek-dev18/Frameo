@@ -1,0 +1,11 @@
+बारह जून की रात, तुमने Spotify पे गाना चलाया… चला ही नहीं। Discord खोला, वो भी बंद। सब एक साथ क्यों गिरे?
+---
+जवाब था Google Cloud। लगभग तीन घंटे, दुनिया भर में उसकी APIs fail होती रहीं। Cloudflare की एक service में, नब्बे percent requests fail हुईं। और ये सब, एक खाली field से।
+---
+चलो एक request के साथ चलते हैं। तुम्हारे app की request, Google Cloud के दरवाज़े पे पहुँचती है। वहाँ खड़ा है एक guard, Service Control, जो हर request की permission और quota check करता है। Check के लिए वो rules पढ़ता है, Spanner नाम के database से, जो seconds में हर region में copy हो जाता है।
+---
+उस दिन, एक नई quota policy डाली गई, जिसके कुछ fields खाली थे। Seconds में वो policy, दुनिया के हर region में पहुँच गई। Guard ने पढ़ी… और crash। Restart, फिर crash। लगा cyberattack है, या network गया। पर ना attack था, ना hardware।
+---
+असली वजह: दो हफ़्ते पहले, guard में एक नया check जोड़ा गया था। उसमें खाली value संभालने का code ही नहीं था, और ना कोई feature flag। वो code आज तक कभी चला ही नहीं था। Null pointer। Kill switch चालीस minute में लग गया। पर twist: हज़ारों guards एक साथ restart हुए, और database पे टूट पड़े। सबसे बड़े region में, पूरी recovery में क़रीब पौने तीन घंटे लगे।
+---
+सीख: जो code कभी चला नहीं, वो tested नहीं है। नया code flag के पीछे रखो, और खाली value के लिए तैयार रहो। Follow करो Debug Diaries।

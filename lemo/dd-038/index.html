@@ -1,0 +1,391 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 038 · One Blank Field</title>
+<style>
+@font-face{font-family:'BSD';font-weight:900;src:url(fonts/bsd900.woff2) format('woff2');font-display:block}
+@font-face{font-family:'BSD';font-weight:700;src:url(fonts/bsd700.woff2) format('woff2');font-display:block}
+@font-face{font-family:'ARC';font-weight:800;src:url(fonts/arc800.woff2) format('woff2');font-display:block}
+@font-face{font-family:'ARC';font-weight:600;src:url(fonts/arc600.woff2) format('woff2');font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Debug Diaries #038 "One Blank Field" (Series) — Google Cloud global outage, 12 Jun 2025 (~3 h).
+// Bug type: unguarded new code path (null pointer on blank fields, no feature flag) + globally replicated config
+//   + thundering-herd restart (no randomized exponential backoff).
+// Story: a quota-policy check added to Service Control on 29 May never ran until a policy with blank fields was written
+//   to Spanner on 12 Jun; it replicated to every region in seconds and crash-looped Service Control worldwide. Red-button
+//   kill switch done in ~40 min; us-central1 took up to ~2 h 40 m (restart herd on Spanner). Knock-on: Cloudflare
+//   Workers KV 90.22 % failed requests (2 h 28 m); Spotify / Discord / Snapchat spikes on Downdetector.
+// Style: Lemo-Opuscar assembly-line-diagram (factory cut-away in elevation, stations, spot-colour pipes, work tickets).
+// On-screen code is illustrative, not Google's source.
+// Sources: status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW (Google incident report);
+//   blog.cloudflare.com/cloudflare-service-outage-june-12-2025/ ; theregister.com/2025/06/16/google_cloud_outage_incident_report/ ;
+//   techradar.com/news/live/google-spotify-june-2025-outage
+const W = 1080, H = 1920, DUR = 85.2;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const P = { paper:'#F2ECE0', ink:'#1D2030', ground:'#24345A', wall:'#FBF7EE', body:'#EE9F87', red:'#E04A2F', och:'#F3B23A', teal:'#2E8D87', shadow:'#D9CFBD', tealL:'#7FC6BF', ochL:'#FAD98C', redL:'#F29A86' };
+const cl = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
+const ez = x => { x = cl(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; };
+const eo = x => 1 - Math.pow(1 - cl(x), 3);
+const ob = x => { x = cl(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); };
+const seg = (t, a, d) => cl((t - a) / d);
+const lerp = (a, b, k) => a + (b - a) * k;
+function hash(n){ n = Math.sin(n*127.1)*43758.5453; return n - Math.floor(n); }
+
+// ---------- camera keys: [t, cx, cy, z] ----------
+const CAM = [
+  [0, 700, 1400, 0.5], [7.0, 700, 1400, 0.5], [8.6, 820, 1400, 0.5], [13.2, 820, 1400, 0.5], [14.6, 1380, 2300, 0.8],
+  [17.4, 1380, 2300, 0.8], [18.6, 560, 1560, 1.15], [19.9, 560, 1560, 1.15],
+  [21.2, 520, 520, 1.0], [24.8, 560, 520, 1.0], [26.0, 540, 1060, 1.0], [30.6, 540, 1060, 1.0], [31.8, 540, 1590, 1.0],
+  [33.9, 540, 1590, 1.0], [35.2, 540, 1880, 0.6], [36.9, 540, 1880, 0.6],
+  [37.6, 540, 1590, 1.0], [39.2, 540, 1590, 1.0], [39.9, 560, 1560, 1.5], [41.1, 560, 1560, 1.5], [42.0, 540, 1900, 0.56],
+  [44.0, 540, 1900, 0.56], [44.8, 540, 1060, 1.0], [47.5, 540, 1060, 1.0], [48.3, 540, 1060, 0.9],
+  [51.9, 540, 1060, 0.9], [52.6, 700, 1030, 1.0], [65.4, 700, 1030, 1.0], [66.6, 540, 1450, 0.62], [70.4, 540, 1450, 0.62],
+  [71.4, 540, 1880, 0.56], [74.6, 540, 1880, 0.56], [76.6, 800, 1430, 0.5], [85.2, 800, 1430, 0.5]
+];
+function cam(t){
+  for (let i = 0; i < CAM.length - 1; i++){ const a = CAM[i], b = CAM[i+1];
+    if (t <= b[0]){ const k = ez((t - a[0]) / Math.max(1e-6, b[0] - a[0]));
+      const z = Math.exp(lerp(Math.log(a[3]), Math.log(b[3]), k));
+      return { cx: lerp(a[1], b[1], k), cy: lerp(a[2], b[2], k), z, v: Math.hypot(b[1]-a[1], b[2]-a[2]) / (b[0]-a[0]) * (k > 0 && k < 1 ? 1 : 0) }; } }
+  const l = CAM[CAM.length-1]; return { cx: l[1], cy: l[2], z: l[3], v: 0 };
+}
+let Z = 1; // current zoom for line weights / LOD
+const LW = w => w * Math.pow(Z, -0.6) / Z * Z; // ink weight follows camera roughly z^-0.6 (screen px) -> world units
+function lw(w){ return w * Math.pow(Z, -0.6) / Z; }
+
+// ---------- drawing primitives (world coords) ----------
+function rect(x, y, w, h, fill, ink=true, r=0){ g.beginPath(); if (r) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+  if (fill){ g.fillStyle = fill; g.fill(); } if (ink){ g.lineWidth = lw(3); g.strokeStyle = P.ink; g.stroke(); } }
+function shadowRect(x, y, w, h, off=10, r=0){ g.fillStyle = 'rgba(15,20,40,.35)'; g.beginPath(); if (r) g.roundRect(x+off, y+off, w, h, r); else g.rect(x+off, y+off, w, h); g.fill(); }
+function txt(s, x, y, size, opt={}){ if (size * Z < (opt.min || 9)) return; g.font = `${opt.w || 900} ${size}px ${opt.f || 'BSD'}`; g.fillStyle = opt.c || P.ink; g.textAlign = opt.a || 'left'; g.textBaseline = opt.b || 'alphabetic'; g.fillText(s, x, y); }
+function circ(x, y, r, fill, ink=true){ g.beginPath(); g.arc(x, y, r, 0, Math.PI*2); if (fill){ g.fillStyle = fill; g.fill(); } if (ink){ g.lineWidth = lw(3); g.strokeStyle = P.ink; g.stroke(); } }
+function pipe(pts, w, col, light){
+  const path = () => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); };
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  path(); g.lineWidth = w + lw(6); g.strokeStyle = P.ink; g.stroke();
+  path(); g.lineWidth = w; g.strokeStyle = col; g.stroke();
+  g.save(); g.translate(-w*.15, -w*.15); path(); g.lineWidth = w*.2; g.strokeStyle = light || 'rgba(255,255,255,.45)'; g.stroke(); g.restore();
+}
+function plaque(x, y, n, en, sub, opt={}){
+  const s = opt.s || 1; g.font = `900 ${34*s}px BSD`; const w1 = g.measureText(en).width; g.font = `600 ${22*s}px ARC`; const w2 = sub ? g.measureText(sub).width : 0;
+  const w = (n ? 54*s : 16*s) + w1 + (sub ? 24*s + w2 : 0) + 18*s, h = 52*s;
+  if (h * Z < 14) return;
+  shadowRect(x, y, w, h, 6*s, 3); rect(x, y, w, h, '#FBF3DF', true, 3);
+  if (n){ circ(x + 28*s, y + h/2, 17*s, opt.lit ? (opt.litc || P.och) : '#FBF3DF'); txt(String(n), x + 28*s, y + h/2 + 9*s, 26*s, { a:'center' }); }
+  txt(en, x + (n ? 54*s : 16*s), y + 38*s, 34*s, { c: opt.c || P.ink });
+  if (sub){ g.fillStyle = P.ink; g.fillRect(x + (n ? 54*s : 16*s) + w1 + 10*s, y + 12*s, lw(2.5), h - 24*s); txt(sub, x + (n ? 54*s : 16*s) + w1 + 22*s, y + 34*s, 22*s, { f:'ARC', w:600 }); }
+  return w;
+}
+function worker(x, y, s, o={}){ // faceless figure standing on y (feet)
+  if (14 * s * Z < 4) return;
+  g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(s, s);
+  g.lineCap = 'round'; g.strokeStyle = P.ink;
+  // legs
+  const lg = o.walk ? Math.sin(o.walk) * 9 : 0;
+  g.lineWidth = 7; g.beginPath(); g.moveTo(-5, -38); g.lineTo(-7 + lg, 0); g.moveTo(5, -38); g.lineTo(7 - lg, 0); g.stroke();
+  // coat
+  g.beginPath(); g.roundRect(-14, -78, 28, 44, 9); g.fillStyle = o.coat || '#FFFFFF'; g.fill(); g.lineWidth = 3; g.stroke();
+  // arms
+  g.lineWidth = 6; const a1 = o.a1 ?? 0.3, a2 = o.a2 ?? -0.3;
+  g.beginPath(); g.moveTo(-12, -72); g.lineTo(-12 - Math.sin(a1)*30, -72 + Math.cos(a1)*30); g.moveTo(12, -72); g.lineTo(12 + Math.sin(-a2)*30, -72 + Math.cos(a2)*30); g.stroke();
+  // head + cap
+  g.beginPath(); g.arc(0, -92, 12, 0, Math.PI*2); g.fillStyle = '#F6D7C3'; g.fill(); g.lineWidth = 3; g.stroke();
+  g.beginPath(); g.arc(0, -96, 12.5, Math.PI, 0); g.fillStyle = o.cap || P.teal; g.fill(); g.stroke();
+  g.restore();
+}
+function lamp(x, y, r, on){ circ(x, y, r + 5, P.ink, false); circ(x, y, r, on || '#6B6F80', false); if (on){ g.globalAlpha = .25; circ(x, y, r*2.2, on, false); g.globalAlpha = 1; } }
+function crate(x, y, col, label){ shadowRect(x-34, y-50, 68, 50, 6, 4); rect(x-34, y-50, 68, 50, col, true, 4); g.lineWidth = lw(2.5); g.strokeStyle = P.ink; g.beginPath(); g.moveTo(x-34, y-25); g.lineTo(x+34, y-25); g.stroke(); txt(label, x, y-30, 20, { a:'center', c:'#fff' }); }
+function sheet(x, y, s, blank, t){ // policy sheet
+  g.save(); g.translate(x, y); g.scale(s, s);
+  shadowRect(-60, -80, 120, 160, 8, 3); rect(-60, -80, 120, 160, P.ochL, true, 3);
+  txt('POLICY', 0, -50, 26, { a:'center' });
+  const rows = [['project', 1], ['quota', 1], ['limit', blank ? 0 : 1], ['region', 1]];
+  rows.forEach((r, i) => { const yy = -22 + i*30; txt(r[0], -48, yy, 15, { f:'ARC', w:600, min:3 });
+    if (r[1]){ g.fillStyle = P.ink; g.fillRect(4, yy - 9, 42, 5); } else { g.lineWidth = 2.5; g.strokeStyle = P.red; g.setLineDash([5, 4]); g.strokeRect(2, yy - 16, 46, 20); g.setLineDash([]); } });
+  g.restore();
+}
+
+// ---------- world ----------
+const REG = ['us-central1', 'europe-west', 'asia-south', 'us-east', 'asia-east'];
+const F = { roof:[0,260], f1:[260,760], f2:[760,1300], f3:[1300,1840], f4:[1840,2320] }; // floors (y ranges)
+const TX0 = 30, TX1 = 1050, GROUND = 2600;
+function crashState(t){ // 0 ok, 1 crashed, used for guard + regions
+  if (t < 45.2) return 0; if (t < 46.1) return 1; if (t < 46.9) return 0; if (t < 63.8) return 1;
+  if (t < 74.8) return 2; return 3; } // 2 recovering, 3 healthy
+function regionState(i, t){ // per region lamp colour
+  if (t >= 9.4 && t < 19.9) return (t - 9.4) * 8 > i ? P.red : P.teal; // impact preview
+  if (t < 41.3) return P.teal;
+  const hit = 41.3 + 0.45 + i * 0.35; // policy arrives
+  if (t < hit) return P.teal; if (t < hit + 0.7) return P.och;
+  if (t < 63.8) return P.red;
+  const back = i === 0 ? 72.3 : 64.6 + i * 0.4; // us-central1 recovers last
+  if (t < back) return (Math.floor(t*4) % 2 ? P.red : P.och);
+  return P.teal;
+}
+function drawWorld(t){
+  // paper outside
+  // ground line
+  g.fillStyle = '#E4D9C4'; g.fillRect(-3000, GROUND, 9000, 800); g.lineWidth = lw(4); g.strokeStyle = P.ink; g.beginPath(); g.moveTo(-3000, GROUND); g.lineTo(6000, GROUND); g.stroke();
+  // tower silhouette: body wall band + dark ground
+  shadowRect(TX0, 120, TX1 - TX0, GROUND - 120, 18, 26);
+  rect(TX0, 120, TX1 - TX0, GROUND - 120, P.body, true, 26);
+  rect(TX0 + 40, 160, TX1 - TX0 - 80, GROUND - 200, P.ground, true, 10);
+  // roof: cooling fans + antenna
+  for (let i = 0; i < 4; i++){ const fx = 170 + i * 250; rect(fx - 70, 70, 140, 50, P.body, true, 6); const a = t * (crashState(t) === 1 ? 0.3 : 4) + i; g.save(); g.translate(fx, 95); g.rotate(a); g.fillStyle = P.ink; for (let k = 0; k < 3; k++){ g.rotate(Math.PI*2/3); g.fillRect(-4, 0, 8, 20); } g.restore(); }
+  // the title sign on chains (drops at 7.2)
+  const drop = ob(seg(t, 7.2, 0.6)); const sy = lerp(-260, 196, drop);
+  g.lineWidth = lw(3); g.strokeStyle = P.ink; g.beginPath(); g.moveTo(330, 160); g.lineTo(330, sy); g.moveTo(750, 160); g.lineTo(750, sy); g.stroke();
+  if (t > 7.0){ shadowRect(270, sy, 540, 70, 8, 4); rect(270, sy, 540, 70, '#FBF3DF', true, 4); txt('GOOGLE CLOUD', 540, sy + 56, 56, { a:'center' }); }
+  // floors
+  const room = (y0, y1, frame) => { rect(TX0 + 70, y0 + 20, TX1 - TX0 - 140, y1 - y0 - 40, P.wall, false); g.lineWidth = lw(10); g.strokeStyle = frame; g.strokeRect(TX0 + 70, y0 + 20, TX1 - TX0 - 140, y1 - y0 - 40); g.lineWidth = lw(3); g.strokeStyle = P.ink; g.strokeRect(TX0 + 64, y0 + 14, TX1 - TX0 - 128, y1 - y0 - 28);
+    g.fillStyle = '#B9AE9A'; g.fillRect(TX0 + 70, y1 - 46, TX1 - TX0 - 140, 26); };
+  const cs = crashState(t);
+  const lit = t >= 76 ? (n => t > 76 + n * 0.55) : (() => false);
+  const fr = (n, base) => lit(n) ? P.teal : base;
+  // F1 INTAKE
+  room(F.f1[0], F.f1[1], fr(0, P.teal));
+  // belt
+  const by = F.f1[1] - 70; rect(130, by, 820, 26, '#8E8A86', true, 13);
+  for (let i = 0; i < 14; i++){ const rx = 150 + i * 58; circ(rx, by + 13, 9, '#C9C2B6'); g.save(); g.translate(rx, by + 13); g.rotate(t * 6); g.strokeStyle = P.ink; g.lineWidth = lw(2); g.beginPath(); g.moveTo(-7, 0); g.lineTo(7, 0); g.stroke(); g.restore(); }
+  // hatch in wall (left) where requests enter
+  rect(TX0 - 4, by - 120, 120, 110, P.ground, true, 6);
+  plaque(130, F.f1[0] + 40, 1, 'INTAKE', 'API front door', { lit: t > 21.7 });
+  // crates moving (background flow)
+  const flowing = cs === 0 || cs === 3 || t < 45.2;
+  for (let i = 0; i < 6; i++){ let ph = ((t * 0.12 + i / 6) % 1); if (!flowing) ph = ((45.2 * 0.12 + i / 6) % 1); const x = 120 + ph * 820; if (t > 19.9 && t < 26 && i === 0) continue; crate(x, by, P.teal, 'REQ'); }
+  // hero crate (ride along) 20-31
+  if (t > 19.9 && t < 31){ const k = ez(seg(t, 20.2, 4.6)); const x = lerp(140, 900, k); crate(x, by, P.teal, 'REQ');
+    // leader to "YOUR APP'S REQUEST"
+    if (t > 21.7 && t < 25.5){ g.lineWidth = lw(3); g.strokeStyle = P.ink; g.beginPath(); circ(x, by - 60, 5, P.ink, false); g.moveTo(x, by - 60); g.lineTo(x, by - 150); g.lineTo(x + 40, by - 150); g.stroke(); txt("YOUR APP'S REQUEST", x + 50, by - 140, 34); }
+  }
+  // chute down to F2
+  pipe([[930, by + 30], [930, F.f2[0] + 120]], 46, P.teal, P.tealL);
+  // F2 GUARD
+  room(F.f2[0], F.f2[1], fr(1, cs === 1 ? P.red : P.och));
+  plaque(130, F.f2[0] + 40, 2, 'GUARD', 'Service Control', { lit: t > 25.4 });
+  const gy = F.f2[1] - 46;
+  // gate machine (stamp press) center
+  const mx = 640; rect(mx - 120, gy - 330, 240, 330, P.body, true, 6); rect(mx - 95, gy - 300, 190, 120, '#2A2F45', true, 4);
+  // panel display
+  const disp = cs === 1 ? 'CRASH' : (cs === 2 ? 'RESTART' : 'CHECK');
+  txt(disp, mx, gy - 225, 44, { a:'center', c: cs === 1 ? P.red : (cs === 2 ? P.och : P.tealL) });
+  // stamp head
+  const stampK = (t > 28.1 && t < 30.6) ? Math.abs(Math.sin((t - 28.1) * Math.PI / 1.2)) : 0;
+  rect(mx - 50, gy - 170 + stampK * 60, 100, 40, P.ink, false, 4);
+  // gate arm
+  const open = (t > 28.8 && t < 31) || (cs === 0 && t > 31 && t < 45) || cs === 3 ? 1 : 0;
+  g.save(); g.translate(mx + 120, gy - 120); g.rotate(-open * 1.2); rect(0, -10, 230, 20, cs === 1 ? P.red : P.och, true, 8); g.restore();
+  // stamps
+  if (t > 28.1 && t < 31.5){ plaque(170, gy - 300, 0, 'PERMISSION ✓', null, { s: .9 }); }
+  if (t > 29.3 && t < 31.5){ plaque(170, gy - 230, 0, 'QUOTA ✓', null, { s: .9 }); }
+  // guard worker with STOP/GO sign
+  const gx = 330; let rot = 0;
+  if (cs === 1) rot = (t > 46.9 ? 1 : ob(seg(t, 45.2, .4))) * 1.45;
+  worker(gx, gy, 2.1, { a1: 2.6, a2: -0.2, cap: P.teal, rot });
+  if (cs !== 1){ // sign
+    const sx = gx - 62, syy = gy - 300; g.lineWidth = lw(5); g.strokeStyle = P.ink; g.beginPath(); g.moveTo(sx, syy + 50); g.lineTo(sx + 14, gy - 160); g.stroke();
+    const go = open > 0; circ(sx, syy, 44, go ? P.teal : P.red); txt(go ? 'GO' : 'STOP', sx, syy + 12, go ? 36 : 28, { a:'center', c:'#fff' }); }
+  // pipe guard -> rulebook (ochre: policy read)
+  pipe([[560, gy - 20], [560, F.f3[0] + 200]], 30, P.och, P.ochL);
+  // F3 RULEBOOK
+  room(F.f3[0], F.f3[1], fr(2, P.och));
+  plaque(130, F.f3[0] + 40, 3, 'RULEBOOK', 'Spanner database', { lit: t > 32.7 });
+  const ry = F.f3[1] - 46;
+  // shelves of binders
+  for (let s = 0; s < 3; s++){ const yy = ry - 60 - s * 110; g.fillStyle = P.ink; g.fillRect(130, yy, 380, 8);
+    for (let b = 0; b < 9; b++){ const bx = 140 + b * 40; const hot = (t > 66.6 && t < 72.3); rect(bx, yy - 84, 30, 84, hot && hash(b + s*9 + Math.floor(t*6)) > .6 ? P.red : P.och, true, 2); } }
+  // copier press (right) that sends copies down
+  const cx0 = 760; rect(cx0 - 130, ry - 300, 260, 300, P.body, true, 6); rect(cx0 - 100, ry - 270, 200, 90, '#2A2F45', true, 4);
+  txt('COPIER', cx0, ry - 210, 40, { a:'center', c: P.ochL }); txt('to every region', cx0, ry - 150, 22, { a:'center', f:'ARC', w:600 });
+  // the blank sheet entering the copier at 37
+  if (t > 17.4 && t < 20.2){ sheet(560, 1560, 1.3, true, t); }
+  if (t > 36.9 && t < 42){ const k = ez(seg(t, 37, 1.6)); sheet(lerp(400, 700, k), lerp(1400, 1560, k), 1.1, true, t); }
+  // F4 REGIONS: five booths
+  room(F.f4[0], F.f4[1], fr(3, P.teal));
+  const fy = F.f4[1] - 46;
+  // copy pipes from copier down to each booth
+  for (let i = 0; i < 5; i++){ const bx = 160 + i * 190; pipe([[cx0, ry + 10], [cx0, F.f4[0] + 60], [bx, F.f4[0] + 60], [bx, fy - 230]], 16, P.och, P.ochL);
+    // pulses
+    if (t > 34.6 && t < 36.9 || t > 41.3 && t < 44){ const base = t > 41.3 ? 41.3 : 34.6; const k = cl((t - base - i * .08) / .9); const L1 = (F.f4[0] + 60 - ry - 10), L2 = Math.abs(bx - cx0), L3 = (fy - 230 - F.f4[0] - 60); let d = k * (L1 + L2 + L3), px, py;
+      if (d < L1){ px = cx0; py = ry + 10 + d; } else if (d < L1 + L2){ px = cx0 + Math.sign(bx - cx0) * (d - L1); py = F.f4[0] + 60; } else { px = bx; py = F.f4[0] + 60 + (d - L1 - L2); }
+      if (k > 0 && k < 1) circ(px, py, 16, t > 41.3 ? P.red : P.ochL); }
+  }
+  for (let i = 0; i < 5; i++){ const bx = 160 + i * 190; rect(bx - 80, fy - 230, 160, 230, '#E9E1D0', true, 4); lamp(bx, fy - 190, 18, regionState(i, t));
+    const st = regionState(i, t) === P.red; worker(bx, fy, 1.05, { cap: P.teal, a1: .3, a2: -.3, rot: st ? 1.4 : 0 });
+    txt(REG[i], bx, fy - 140, 22, { a:'center', f:'ARC', w:800, min: 7 }); }
+  // outside: app shops on the ground (right)
+  const apps = ['SPOTIFY', 'DISCORD', 'CLOUDFLARE', 'SNAPCHAT'];
+  pipe([[TX1 - 40, 2150], [1150, 2150], [1150, 2330], [1760, 2330]], 22, P.teal, P.tealL);
+  apps.forEach((a, i) => { const ax = 1240 + i * 160, ay = GROUND; const down = (t > 1.4 && t < 19.9 && (i < 2 ? t > 1.4 + i * 2.8 : t > 9.4)) || (t > 45.2 && t < 72.3);
+    rect(ax - 70, ay - 200, 140, 200, '#FBF7EE', true, 4); g.fillStyle = P.ink; g.beginPath(); g.moveTo(ax - 82, ay - 196); g.lineTo(ax, ay - 260); g.lineTo(ax + 82, ay - 196); g.closePath(); g.fillStyle = down ? P.red : P.teal; g.fill(); g.lineWidth = lw(3); g.strokeStyle = P.ink; g.stroke();
+    txt(a, ax, ay - 140, a.length > 8 ? 24 : 30, { a:'center' }); lamp(ax, ay - 70, 20, down ? P.red : P.teal); });
+  // impact gauge (14.6-17.4): Cloudflare KV 90% failed
+  if (t > 13.2 && t < 19){ const k = eo(seg(t, 14.4, 1.6)); const gx2 = 1500, gy2 = 1820; shadowRect(gx2 - 230, gy2 - 210, 460, 330, 12, 8); rect(gx2 - 230, gy2 - 210, 460, 330, '#FBF3DF', true, 8);
+    g.lineWidth = 26; g.strokeStyle = '#D9CFBD'; g.beginPath(); g.arc(gx2, gy2 + 40, 150, Math.PI, 2*Math.PI); g.stroke();
+    g.strokeStyle = P.red; g.beginPath(); g.arc(gx2, gy2 + 40, 150, Math.PI, Math.PI + Math.PI * .9 * k); g.stroke();
+    txt(Math.round(90 * k) + '%', gx2, gy2 + 30, 96, { a:'center', c: P.red });
+    txt('CLOUDFLARE KV REQUESTS FAILED', gx2, gy2 - 150, 26, { a:'center', f:'ARC', w:800 }); }
+  // clock on wall (impact ~3 hrs) 8.3-13
+  if (t > 8.0 && t < 13.4){ const k = seg(t, 8.3, 2.0); const ccx = 1480, ccy = 1150; shadowRect(ccx-150, ccy-150, 300, 360, 10, 150); circ(ccx, ccy, 150, '#FBF3DF');
+    for (let h = 0; h < 12; h++){ const a = h / 12 * Math.PI * 2; g.fillStyle = P.ink; g.fillRect(ccx + Math.sin(a)*125 - 3, ccy - Math.cos(a)*125 - 3, 6, 6); }
+    g.fillStyle = 'rgba(224,74,47,.35)'; g.beginPath(); g.moveTo(ccx, ccy); g.arc(ccx, ccy, 115, -Math.PI/2, -Math.PI/2 + Math.PI*2*(3/12)*eo(k)); g.fill();
+    const ang = -Math.PI/2 + Math.PI*2*(3/12)*eo(k) ; g.lineWidth = 8; g.strokeStyle = P.ink; g.beginPath(); g.moveTo(ccx, ccy); g.lineTo(ccx + Math.cos(ang)*100, ccy + Math.sin(ang)*100); g.stroke();
+    txt('~3 HOURS', ccx, ccy + 205, 54, { a:'center', c: P.red }); txt('WORLDWIDE', ccx, ccy - 175, 40, { a:'center' }); }
+}
+
+// ---------- screen-space overlays ----------
+const STEPS = ['IMPACT', 'INVESTIGATE', 'CLUE', 'ROOT CAUSE', 'FIX'], STEP_T = [7.2, 19.97, 39.48, 52.08, 63.8];
+function gantry(t){
+  // top band: paper gantry with plaque + numbered circles
+  g.fillStyle = P.paper; g.fillRect(0, 0, W, 210); g.fillStyle = P.ink; g.fillRect(0, 206, W, 5);
+  shadowRect(36, 30, 360, 62, 6, 3); rect(36, 30, 360, 62, '#FBF3DF', true, 3); txt('DEBUG DIARIES · #038', 54, 74, 38);
+  txt('ONE BLANK FIELD', W - 40, 74, 40, { a:'right', c: P.red });
+  for (let i = 0; i < 5; i++){ const x = 92 + i * 224, y = 148; const on = t >= STEP_T[i]; const pop = ob(seg(t, STEP_T[i], .35));
+    if (i < 4){ g.fillStyle = on && t >= STEP_T[i+1] ? P.ink : '#BDB4A3'; g.fillRect(x + 22, y - 3, 180, 6); }
+    const r = 22 * (on ? lerp(.9, 1, pop) : 1); circ(x, y, r, on ? (i === 4 ? P.teal : (i === 3 ? P.red : P.och)) : '#FBF3DF');
+    txt(String(i + 1), x, y + 9, 26, { a:'center', c: on && (i >= 3) ? '#fff' : P.ink });
+    txt(STEPS[i], x, y + 52, 21, { a:'center', f:'ARC', w:800, c: on ? P.ink : '#9A917F' }); }
+}
+const SUBS = [
+ [0.06,'June 12, night: you hit play on Spotify…'],[3.36,"…it just won't play."],[4.18,'You open Discord. Down too.'],[5.94,'Why did everything fall at once?'],
+ [7.17,'The answer: Google Cloud.'],[8.30,'For about three hours, worldwide,'],[10.81,'its APIs kept failing.'],[13.62,'At one Cloudflare service,'],[15.52,'90% of requests failed.'],[17.77,'And all of it from one blank field.'],
+ [19.97,"Let's ride along with one request."],[21.76,"Your app's request reaches"],[23.32,"Google Cloud's front door."],[25.43,'A guard stands there: Service Control.'],[28.13,'It checks permission and quota on every request.'],[30.95,'To check, it reads the rules from a database, Spanner,'],[34.56,'copied to every region in seconds.'],
+ [36.99,'That day, a new quota policy went in,'],[39.48,'with some fields left blank.'],[41.30,'In seconds it reached every region.'],[44.28,'The guard read it… and crashed.'],[46.12,'Restart. Crash again.'],[47.77,'A cyberattack? The network?'],[50.10,'Neither attack nor hardware.'],
+ [52.08,'The real cause: two weeks earlier,'],[52.91,'a new check was added to the guard.'],[55.92,'It had no code to handle a blank value,'],[58.96,'and no feature flag.'],[60.62,'That code had never run. Until now.'],[62.89,'Null pointer.'],[63.80,'The kill switch went in within 40 minutes.'],[65.66,'But the twist:'],[66.67,'thousands of guards restarted at once'],[69.20,'and stampeded the database.'],[70.71,'In the biggest region, full recovery'],[72.17,'took about 2 h 40 min.'],
+ [74.77,'Lesson:'],[75.53,"code that has never run isn't tested."],[78.44,'Put new code behind a flag'],[80.36,'and be ready for blank values.'],[82.30,'Follow Debug Diaries.']
+];
+function ticket(t){
+  let cur = null, st = 0; for (let i = 0; i < SUBS.length; i++){ if (t >= SUBS[i][0]) { cur = SUBS[i][1]; st = SUBS[i][0]; } }
+  if (!cur || t > 83.9) return;
+  const stn = STEP_T.filter(s => t >= s).length;
+  g.font = '800 38px ARC'; const words = cur.split(' '); const lines = []; let l = '';
+  for (const w of words){ const tryl = l ? l + ' ' + w : w; if (g.measureText(tryl).width > 760 && l){ lines.push(l); l = w; } else l = tryl; } lines.push(l);
+  const h = 44 + lines.length * 50, y = 1735 - h, x = 40, wdt = 960;
+  const k = eo(seg(t, st, .18));
+  g.save(); g.translate(0, (1 - k) * 14); g.globalAlpha = k;
+  g.fillStyle = 'rgba(15,20,40,.35)'; g.fillRect(x + 6, y + 6, wdt, h);
+  g.fillStyle = '#FBF3DF'; g.fillRect(x, y, wdt, h); g.lineWidth = 3; g.strokeStyle = P.ink; g.strokeRect(x, y, wdt, h);
+  g.setLineDash([6, 6]); g.beginPath(); g.moveTo(x + 110, y + 6); g.lineTo(x + 110, y + h - 6); g.stroke(); g.setLineDash([]);
+  circ(x + 55, y + h/2, 26, stn ? (stn === 5 ? P.teal : stn === 4 ? P.red : P.och) : '#FBF3DF');
+  txt(stn ? String(stn) : '·', x + 55, y + h/2 + 11, 32, { a:'center', c: stn >= 4 ? '#fff' : P.ink });
+  lines.forEach((ln, i) => txt(ln, x + 136, y + 60 + i * 50, 38, { f:'ARC', w:800 }));
+  g.restore();
+}
+function porthole(t){ // 0-7.4: POV on the outside world
+  if (t > 7.6) return;
+  const k = ez(seg(t, 6.9, .7)); // opens out
+  const R = lerp(430, 1500, k);
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.arc(540, 880, R, 0, Math.PI * 2, true); g.fillStyle = P.ground; g.globalAlpha = 1 - k; g.fill(); g.restore();
+  g.save(); g.beginPath(); g.arc(540, 880, R, 0, Math.PI*2); g.clip();
+  g.globalAlpha = 1 - k; g.fillStyle = P.paper; g.fillRect(0, 0, W, H);
+  // phone
+  const px = 540, py = 880; Z = 1;
+  shadowRect(px - 170, py - 330, 340, 640, 14, 36); rect(px - 170, py - 330, 340, 640, P.ink, true, 36); rect(px - 150, py - 300, 300, 580, '#FBF7EE', true, 12);
+  const discord = t > 4.18;
+  txt(discord ? 'DISCORD' : 'SPOTIFY', px, py - 230, 54, { a:'center' });
+  if (!discord){ const fail = t > 3.2; circ(px, py - 40, 90, fail ? P.red : P.teal);
+    if (!fail){ g.fillStyle = '#fff'; g.beginPath(); g.moveTo(px - 25, py - 85); g.lineTo(px + 45, py - 40); g.lineTo(px - 25, py + 5); g.closePath(); g.fill(); }
+    else txt('!', px, py - 10, 100, { a:'center', c:'#fff' });
+    if (t > 1.4 && !fail){ g.lineWidth = 8; g.strokeStyle = P.och; g.beginPath(); g.arc(px, py - 40, 110, t * 6, t * 6 + 1.8); g.stroke(); }
+    if (fail) txt("CAN'T PLAY RIGHT NOW", px, py + 120, 30, { a:'center', f:'ARC', w:800, c: P.red });
+  } else { const k2 = eo(seg(t, 4.18, .3)); circ(px, py - 40, 90 * k2, P.red); txt('OFFLINE', px, py + 120, 44, { a:'center', c: P.red }); lamp(px, py - 40, 26, '#fff'); }
+  // porthole rim
+  g.restore();
+  g.globalAlpha = 1 - k; g.lineWidth = 34; g.strokeStyle = P.body; g.beginPath(); g.arc(540, 880, R, 0, Math.PI*2); g.stroke(); g.lineWidth = 4; g.strokeStyle = P.ink; g.beginPath(); g.arc(540, 880, R - 17, 0, Math.PI*2); g.arc(540, 880, R + 17, 0, Math.PI*2); g.stroke();
+  for (let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; circ(540 + Math.cos(a) * R, 880 + Math.sin(a) * R, 7, P.ink, false); }
+  if (t > 5.94){ const q = ob(seg(t, 5.94, .4)); g.save(); g.translate(540, 1420); g.scale(q, q); shadowRect(-330, -70, 660, 120, 8, 4); rect(-330, -70, 660, 120, '#FBF3DF', true, 4); txt('ALL AT ONCE?', 0, 22, 84, { a:'center', c: P.red }); g.restore(); }
+  g.globalAlpha = 1;
+}
+function suspects(t){ // 47.8-51.9 wrong guesses (screen space hanging plaques)
+  if (t < 47.7 || t > 52.2) return;
+  const out = 1 - seg(t, 51.9, .3);
+  [['CYBERATTACK?', 260, 47.77], ['NETWORK?', 780, 48.9]].forEach(([s, x, a]) => { const d = ob(seg(t, a, .5)); const y = lerp(150, 520, d) - (1 - out) * 600;
+    g.lineWidth = 3; g.strokeStyle = P.ink; g.beginPath(); g.moveTo(x - 120, 210); g.lineTo(x - 120, y); g.moveTo(x + 120, 210); g.lineTo(x + 120, y); g.stroke();
+    shadowRect(x - 200, y, 400, 110, 8, 4); rect(x - 200, y, 400, 110, '#FBF3DF', true, 4); txt(s, x, y + 76, 58, { a:'center' });
+    if (t > 50.1){ const sk = ob(seg(t, 50.1 + (x > 500 ? .25 : 0), .3)); g.save(); g.translate(x + 60, y + 150); g.rotate(-.12); g.scale(lerp(1.6, 1, sk), lerp(1.6, 1, sk)); g.globalAlpha = cl(sk * 2); g.fillStyle = '#FBF3DF'; g.fillRect(-120, -40, 240, 80); g.lineWidth = 7; g.strokeStyle = P.red; g.strokeRect(-120, -40, 240, 80); txt('NOT IT', 0, 22, 62, { a:'center', c: P.red }); g.restore(); } });
+}
+function machinePanel(t){ // 52.1-65.5: the guard's machine opened up (screen space, pushed-in)
+  if (t < 52.3 || t > 66.0) return;
+  const k = ez(seg(t, 52.3, .6)) * (1 - ez(seg(t, 65.4, .5)));
+  const x = 70, y = 300, w = 940, h = 1180;
+  g.save(); g.globalAlpha = k; g.translate(0, (1 - k) * 80);
+  shadowRect(x, y, w, h, 16, 10); rect(x, y, w, h, P.body, true, 10);
+  plaque(x + 30, y + 26, 2, 'GUARD MACHINE', 'inside', { lit: true });
+  rect(x + 40, y + 110, w - 80, 520, '#1F2438', true, 6);
+  txt('NEW CHECK · ADDED 29 MAY', x + 70, y + 170, 40, { c: P.ochL });
+  const code = [['quota = policy.limit', 55.92, '#E8E2D4'], ['// blank field -> null', 55.92, '#9AA3B8'], ['if (used > quota.max)', 57.3, '#E8E2D4'], ['   reject(request)', 57.3, '#E8E2D4']];
+  code.forEach(([s, a, c], i) => { if (t < a) return; const n = Math.floor(seg(t, a, .9) * s.length); g.font = '600 38px ARC'; g.fillStyle = (t > 62.89 && i === 2) ? P.red : c; g.textAlign = 'left'; g.fillText(s.slice(0, n), x + 80, y + 250 + i * 62); });
+  txt('illustrative, not Google source', x + w - 70, y + 600, 22, { a:'right', f:'ARC', w:600, c:'#9AA3B8' });
+  if (t > 58.96){ const d = ob(seg(t, 58.96, .4)); g.save(); g.translate(x + 250, y + 720); g.scale(d, d); shadowRect(-200, -45, 400, 90, 6, 4); rect(-200, -45, 400, 90, '#FBF3DF', true, 4); txt('FEATURE FLAG: NONE', 0, 16, 40, { a:'center', c: P.red }); g.restore(); }
+  if (t > 60.62){ // clock: path never ran
+    const ccx = x + 720, ccy = y + 740; circ(ccx, ccy, 70, '#FBF3DF'); const a = (t - 60.62) * 9; g.lineWidth = 6; g.strokeStyle = P.ink; g.beginPath(); g.moveTo(ccx, ccy); g.lineTo(ccx + Math.sin(a) * 52, ccy - Math.cos(a) * 52); g.moveTo(ccx, ccy); g.lineTo(ccx + Math.sin(a/12) * 34, ccy - Math.cos(a/12) * 34); g.stroke();
+    txt('PATH NEVER RAN', ccx, ccy + 120, 40, { a:'center' }); txt('29 MAY → 12 JUN', ccx, ccy + 160, 26, { a:'center', f:'ARC', w:800 });
+    worker(x + 470, y + 900, 1.3, { a1: .1, a2: -.1, rot: .25, cap: P.och }); txt('z', x + 505, y + 760 - (t*20 % 30), 30, {}); }
+  if (t > 62.89){ const d = ob(seg(t, 62.89, .35)) * (t > 63.8 ? 1 - seg(t, 63.8, .25) : 1); g.save(); g.translate(540, y + 360); g.rotate(-.06); g.scale(d, d); shadowRect(-400, -80, 800, 160, 10, 6); rect(-400, -80, 800, 160, P.red, true, 6); txt('NULL POINTER', 0, 45, 120, { a:'center', c:'#fff' }); g.restore(); }
+  if (t > 63.8){ // kill switch
+    const bx = x + 470, by2 = y + 1040; const press = seg(t, 64.0, .2); rect(bx - 200, by2 - 60, 400, 140, '#FBF3DF', true, 8);
+    circ(bx - 110, by2 + 10 + press * 6, 46, P.red); txt('KILL SWITCH', bx - 40, by2 + 4, 44, {});
+    txt('~40 MIN', bx - 40, by2 + 54, 40, { c: P.teal }); if (press >= 1) lamp(bx + 160, by2 + 10, 14, P.teal); }
+  g.restore();
+}
+function herd(t){ // 66.6-74.6: many guards run to the rulebook
+  if (t < 66.0 || t > 74.8) return;
+  // world space drawn by caller (in camera)
+}
+function herdWorld(t){
+  if (t < 66.6 || t > 74.7) return;
+  const n = 26; for (let i = 0; i < n; i++){ const ph = hash(i * 3.1); const sp = .25 + ph * .25; let k = ((t - 66.6) * sp + ph) % 1;
+    const calm = t > 72.2; const x = calm ? 200 + (i % 13) * 48 : lerp(1000, 160, k); const y = F.f3[1] - 46 - (i % 2) * 8;
+    if (calm && i % 2) continue; worker(x, y, 1.35, { walk: t * 14 + i, cap: i % 3 ? P.teal : P.och, a1: calm ? .2 : 1.2, a2: calm ? -.2 : -1.2 }); }
+  // overload gauge
+  const gx2 = 760, gy2 = F.f3[1] - 400; const v = t < 72.2 ? cl(.45 + (t - 66.6) * .2 + Math.sin(t * 20) * .03, 0, 1) : lerp(1, .35, seg(t, 72.2, 1.2));
+  rect(gx2 - 130, gy2 - 30, 260, 120, '#FBF3DF', true, 6); g.lineWidth = 10; g.strokeStyle = '#D9CFBD'; g.beginPath(); g.arc(gx2, gy2 + 70, 80, Math.PI, 2*Math.PI); g.stroke();
+  const a = Math.PI + Math.PI * v; g.lineWidth = 6; g.strokeStyle = v > .7 ? P.red : P.teal; g.beginPath(); g.moveTo(gx2, gy2 + 70); g.lineTo(gx2 + Math.cos(a) * 70, gy2 + 70 + Math.sin(a) * 70); g.stroke();
+  txt('LOAD', gx2, gy2 + 4, 26, { a:'center', f:'ARC', w:800 });
+}
+function bigPlaques(t){ // screen space key facts
+  if (t > 66.7 && t < 74.6){ const d = ob(seg(t, 66.7, .4)); g.save(); g.translate(540, 330); g.scale(d, d); shadowRect(-330, -55, 660, 110, 8, 4); rect(-330, -55, 660, 110, '#FBF3DF', true, 4); txt('THE RESTART HERD', 0, 30, 70, { a:'center', c: P.red }); g.restore(); }
+  if (t > 70.7 && t < 74.6){ const d = ob(seg(t, 70.7, .4)); g.save(); g.translate(540, 500); g.scale(d, d); shadowRect(-360, -50, 720, 100, 8, 4); rect(-360, -50, 720, 100, P.ink, true, 4); txt('us-central1 · ~2 h 40 min', 0, 22, 58, { a:'center', c: P.ochL }); g.restore(); }
+  if (t > 72.17 && t < 74.6){ const d = ob(seg(t, 72.17, .4)); g.save(); g.translate(540, 1460); g.scale(d, d); shadowRect(-340, -50, 680, 100, 8, 4); rect(-340, -50, 680, 100, P.teal, true, 4); txt('FIX: RANDOM BACKOFF', 0, 24, 62, { a:'center', c:'#fff' }); g.restore(); }
+  if (t > 75.53){ const d = ob(seg(t, 75.53, .45)); g.save(); g.translate(540, 360); g.scale(d, d); shadowRect(-440, -100, 880, 200, 10, 6); rect(-440, -100, 880, 200, '#FBF3DF', true, 6); txt('NEVER RAN', 0, -14, 84, { a:'center', c: P.red }); txt('= NOT TESTED', 0, 72, 84, { a:'center' }); g.restore(); }
+  if (t > 78.44 && t < 82.2){ const d = ob(seg(t, 78.44, .45)); g.save(); g.translate(540, 1420); g.scale(d, d); shadowRect(-420, -60, 840, 120, 8, 4); rect(-420, -60, 840, 120, P.teal, true, 4); txt(t > 80.36 ? 'FLAG IT · EXPECT BLANKS' : 'FLAG IT', 0, 30, 76, { a:'center', c:'#fff' }); g.restore(); }
+  if (t > 82.3){ const d = ob(seg(t, 82.3, .5)); g.save(); g.translate(540, 1420 + (1 - d) * 300); shadowRect(-430, -90, 860, 180, 10, 6); rect(-430, -90, 860, 180, P.body, true, 6); rect(-400, -64, 800, 128, '#FBF3DF', true, 4); txt('FOLLOW', 0, -4, 56, { a:'center' }); txt('DEBUG DIARIES', 0, 52, 66, { a:'center', c: P.teal }); g.restore(); }
+  if (t > 82.3){ txt('Sources: Google Cloud incident report · Cloudflare blog', 540, 1890, 22, { a:'center', f:'ARC', w:600 }); }
+}
+function lightLine(t){ // 76+: a teal glow runs the line
+}
+function renderFull(t){
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.paper; g.fillRect(0, 0, W, H);
+  const c = cam(t); Z = c.z;
+  g.save(); g.setTransform(c.z, 0, 0, c.z, 540 - c.cx * c.z, 900 - c.cy * c.z);
+  drawWorld(t); herdWorld(t);
+  // crash flash on the guard floor
+  if (crashState(t) === 1 && t < 47.5){ const f = (t < 46.1 ? 1 - seg(t, 45.2, .5) : 1 - seg(t, 46.9, .5)); g.fillStyle = `rgba(224,74,47,${.45 * f})`; g.fillRect(TX0, F.f2[0], TX1 - TX0, F.f2[1] - F.f2[0]); }
+  // light the whole line at the end
+  if (t > 76){ for (let i = 0; i < 4; i++){ const k = seg(t, 76 + i * .55, .5); if (k > 0){ const y0 = [F.f1, F.f2, F.f3, F.f4][i]; g.fillStyle = `rgba(46,141,135,${.18 * k})`; g.fillRect(TX0 + 70, y0[0] + 20, TX1 - TX0 - 140, y0[1] - y0[0] - 40); } } }
+  g.restore(); Z = 1;
+  // speed lines on fast tilts
+  if (c.v > 500){ g.strokeStyle = 'rgba(29,32,48,.25)'; g.lineWidth = 3; for (let i = 0; i < 14; i++){ const x = 60 + hash(i) * 960, y = ((hash(i+9) * H + t * 3000) % H); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 160); g.stroke(); } }
+  porthole(t); suspects(t); machinePanel(t); bigPlaques(t); gantry(t); ticket(t);
+  // print grain (deterministic, light)
+  g.globalAlpha = .05; for (let i = 0; i < 220; i++){ const x = hash(i * 7.7 + Math.floor(t * 12)) * W, y = hash(i * 3.3 + 1 + Math.floor(t * 12)) * H; g.fillStyle = i % 2 ? '#000' : '#fff'; g.fillRect(x, y, 2, 2); } g.globalAlpha = 1;
+}
+// sound events
+const EV = [];
+const ev = (t, type, extra={}) => EV.push(Object.assign({ t, type }, extra));
+ev(1.43, 'tap'); ev(3.36, 'err'); ev(4.18, 'tap'); ev(4.3, 'err'); ev(5.94, 'pop'); ev(6.9, 'whoosh');
+ev(7.2, 'chain'); ev(7.75, 'clank'); ev(8.3, 'tick'); for (let i = 0; i < 5; i++) ev(9.4 + i / 8, 'bell', { i });
+ev(13.4, 'whoosh'); ev(14.4, 'ratchet'); ev(17.4, 'whoosh'); ev(18.85, 'pop');
+ev(20.2, 'belt'); ev(23.3, 'ding'); ev(25.4, 'whoosh'); ev(27.0, 'ding'); ev(28.1, 'stamp'); ev(29.3, 'stamp'); ev(28.8, 'gate');
+ev(30.95, 'whoosh'); ev(32.7, 'ding'); ev(34.6, 'pour'); ev(37.0, 'press'); ev(39.48, 'silence'); ev(39.6, 'pop'); ev(41.3, 'pour');
+for (let i = 0; i < 5; i++) ev(41.3 + .45 + i * .35, 'blip', { i }); ev(44.3, 'whoosh'); ev(45.2, 'crash'); ev(46.12, 'restart'); ev(46.88, 'crash');
+ev(47.77, 'chain'); ev(48.9, 'chain'); ev(50.1, 'stamp'); ev(50.35, 'stamp'); ev(51.6, 'silence'); ev(52.3, 'whoosh'); ev(55.92, 'type'); ev(57.3, 'type');
+ev(58.96, 'pop'); ev(60.62, 'tick'); ev(62.4, 'silence'); ev(62.89, 'crash'); ev(64.0, 'button'); ev(64.25, 'ding'); ev(65.4, 'whoosh'); ev(66.7, 'herd'); ev(70.7, 'pop');
+ev(72.17, 'ding'); ev(74.6, 'whoosh'); for (let i = 0; i < 4; i++) ev(76 + i * .55, 'ding', { i }); ev(75.53, 'pop'); ev(78.44, 'pop'); ev(82.3, 'chain'); ev(82.8, 'clank');
+window.DUR = DUR; window.EV = EV;
+window.render = t => renderFull(t);
+window.TEXTS = t => [];
+Promise.all([document.fonts.load('900 20px BSD'), document.fonts.load('800 20px ARC'), document.fonts.load('600 20px ARC'), document.fonts.load('700 20px BSD')]).then(() => document.fonts.ready).then(() => { window.render(0); window.READY = true; });
+</script>
+</body></html>
