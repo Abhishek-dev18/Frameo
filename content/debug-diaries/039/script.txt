@@ -1,0 +1,11 @@
+Zoom meeting चल रही थी, boss बोल ही रहे थे… और call अचानक कट। दोबारा खोला, तो browser बोला: ये site है ही नहीं। Zoom… गायब कैसे?
+---
+सोलह April, दो हज़ार पच्चीस। करीब दो घंटे तक zoom.us दुनिया भर में खुला ही नहीं। और मज़ेदार बात: Zoom के अपने servers पूरे समय बिल्कुल ठीक चल रहे थे।
+---
+चलो एक request के साथ चलते हैं। आप zoom.us टाइप करते हो। आपका computer पहले internet की phone book से पूछता है, यानी DNS। पहला stop: dot US की registry, जो बताती है कि zoom.us का पता कौन देगा। वहाँ से जवाब मिला, तो request पहुँचती है Zoom के servers तक।
+---
+उस दिन request पहले stop पर ही अटक गई। Registry ने कहा: ऐसा कोई domain है ही नहीं। पहला शक: DDoS attack, hack, या Zoom के servers crash। पर Zoom ने साफ़ कहा: ना attack, ना security, ना network failure।
+---
+असली वजह? Dot US registry चलाने वाली GoDaddy Registry ने zoom.us पर गलती से block लगा दिया, यानी server hold। वजह थी Zoom के registrar MarkMonitor और GoDaddy Registry के बीच एक communication error। Twist: Zoom का status page भी इसी domain पर था, तो वो भी गायब। Fix: block हटाया, domain वापस phone book में, और users ने DNS cache flush किया।
+---
+सबक: servers सौ प्रतिशत healthy हों, पर phone book में आपका नाम नहीं, तो आप हो ही नहीं। Domain को भी production मानो, और status page अलग domain पर रखो। Follow करो Debug Diaries।
