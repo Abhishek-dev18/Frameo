@@ -1,0 +1,11 @@
+नए restaurant की rating पाँच point zero, पर सिर्फ़ पाँच reviews। दूसरे की चार point तीन, दो हज़ार reviews। तुम कहाँ जाओगे?
+---
+Daniel Kahneman की book, Thinking, Fast and Slow, इसे law of small numbers कहती है। Fast दिमाग़ ये नहीं देखता कि result कितने लोगों पर based है। Group छोटा, तो result एकदम extreme।
+---
+जैसे, नया batsman, पहले दो match में दो fifties। सब बोलते हैं, अगला superstar! पर दो match में luck का role बहुत बड़ा है। चार बार coin उछालो, तो हर आठ में से एक बार सब same आता है।
+---
+लोग सोचते हैं, सबसे अच्छा result, मतलब सबसे अच्छी चीज़। पर सच ये है, छोटे groups top पर भी होते हैं, और bottom पर भी। America में best schools ज़्यादातर छोटे निकले, तो Gates Foundation ने छोटे schools पर लगभग एक point सात billion dollar लगाए। पर सबसे ख़राब schools भी ज़्यादातर छोटे ही थे।
+---
+तो आज एक काम करो। कोई rating, review या result देखो, तो पहले पूछो: ये कितने लोगों पर based है?
+---
+छोटा number, बड़ा धोखा। Comment में बताओ: पाँच reviews वाला पाँच point zero, या दो हज़ार वाला चार point तीन?
