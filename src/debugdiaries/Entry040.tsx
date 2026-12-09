@@ -200,8 +200,9 @@ const Root: React.FC<{off: number}> = ({off}) => {
       <GlassBg />
       <div style={head}>
         <div style={label}>STEP 3 · ROOT CAUSE</div>
+        <Reveal at={L(28.45)} size={64} color={C.bug} style={{marginTop: 12}}>Not a deploy. A patch.</Reveal>
       </div>
-      <div style={{position: "absolute", left: 64, right: 90, top: 330, display: "flex", gap: 22}}>
+      <div style={{position: "absolute", left: 64, right: 90, top: 410, display: "flex", gap: 22}}>
         {chain.map(([t, at, s], i) => (
           <div key={t} style={{flex: 1, opacity: out(f, L(at), L(at) + 8), transform: `translateY(${(1 - out(f, L(at), L(at) + 8)) * 50}px)`}}>
             <Glass glow={i === 1 && f > L(32.9) ? AMBER : undefined}>
@@ -211,8 +212,8 @@ const Root: React.FC<{off: number}> = ({off}) => {
           </div>
         ))}
       </div>
-      <div style={{position: "absolute", left: 0, right: 0, top: 600, display: "grid", placeItems: "center", opacity: out(f, L(32.8), L(33.3))}}>
-        <Slab w={920} h={600} d={44} rx={-10} ry={Math.sin(f / 50) * 7} color="#1A1C21" radius={30} glow={f > L(33.4) ? C.bug : undefined}
+      <div style={{position: "absolute", left: 0, right: 0, top: 620, display: "grid", placeItems: "center", opacity: out(f, L(32.8), L(33.3))}}>
+        <Slab w={920} h={470} d={44} rx={-10} ry={Math.sin(f / 50) * 7} color="#1A1C21" radius={30} glow={f > L(33.4) ? C.bug : undefined}
           front={<div style={{padding: "26px 34px"}}>
             <div style={{display: "flex"}}><div style={label}>$ ip rule  (node routing rules)</div><div style={{marginLeft: "auto", fontFamily: MONO, fontSize: 20, color: C.bug}}>{f > L(33.4) ? "FLUSHED" : ""}</div></div>
             {RULES.map(([p, n, gone], i) => {
