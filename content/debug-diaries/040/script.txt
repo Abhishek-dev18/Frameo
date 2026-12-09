@@ -1,0 +1,11 @@
+आठ मार्च, सुबह छह बजे. Datadog, जो दूसरों के servers monitor करता है, खुद down हो गया। पाँच regions में सब बंद।
+---
+Alert तीन minute में आया, पर तस्वीर अजीब थी। AWS पर machines terminate हो रही थीं। Google Cloud और Azure पर servers चालू थे, पर traffic लगभग zero।
+---
+कोई deploy नहीं हुआ था। फिर clue मिला: गिरे सिर्फ नए Ubuntu version वाले nodes, और सब छह से सात बजे के बीच, यानी daily automatic update window में।
+---
+Root cause: एक systemd security patch अपने आप install हुआ। उसने systemd-networkd को restart किया, और networkd ने वो routing rules मिटा दिए जो Cilium ने बनाए थे। साठ percent से ज़्यादा machines का network गायब।
+---
+हज़ारों machines restart और replace करनी पड़ीं, और सब कुछ अगले दिन जाकर लौटा। फिर पुराना update channel बंद किया, और networkd को routes न छूने की setting दी।
+---
+Lesson: security patch भी एक change है। उसे सब जगह एक साथ नहीं, धीरे धीरे, region by region roll out करो। Follow करो Debug Diaries।
