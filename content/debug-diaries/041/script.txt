@@ -1,0 +1,11 @@
+नए साल का पहला Monday. तुमने laptop खोला, Slack पे "Happy New Year team" लिखा… और message घूमता ही रहा. आख़िर हुआ क्या?
+---
+चार January, दो हज़ार इक्कीस. दुनिया भर की companies का office chat, Slack, घंटों तक लड़खड़ाया. और मज़े की बात? गड़बड़ Slack के code में थी ही नहीं.
+---
+चलो, तुम्हारे message के पीछे चलते हैं. Phone से निकलकर वो पहुँचा Slack के web server पर. वहाँ से उसे database तक जाना है. पर बीच में है AWS का एक network hub, Transit Gateway, जो Slack के अलग अलग हिस्सों को जोड़ता है.
+---
+Holidays के बाद सब एक साथ लौटे, apps की cache खाली थी, तो traffic अचानक बढ़ा. Hub उतनी तेज़ी से बड़ा नहीं हुआ, और packets गिरने लगे. पहला शक: आज का कोई code change. Team ने changes rollback किए… पर वो वजह थी ही नहीं.
+---
+Twist ये है: web servers जवाब का इंतज़ार कर रहे थे, तो उनका CPU कम दिखा. Autoscaler ने सोचा servers ज़्यादा हैं, और उन्हें घटा दिया. फिर बारह सौ नए servers मँगवाए, पर उन्हें तैयार करने वाली service, Linux की open files limit पर अटक गई. आख़िर में AWS ने hub की capacity हाथ से बढ़ाई, और पौने ग्यारह बजे तक सब normal.
+---
+CPU कम है, इसका मतलब ये नहीं कि सब ठीक है. कभी server खाली नहीं, बस इंतज़ार में बैठा होता है. Follow करो Debug Diaries.
