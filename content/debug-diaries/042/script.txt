@@ -1,0 +1,11 @@
+Halloween weekend… तुमने Roblox खोला, Play दबाया, और game load ही नहीं हुआ. एक घंटा नहीं, पूरे तीन दिन. आख़िर हुआ क्या?
+---
+करीब पाँच करोड़ लोग रोज़ Roblox खेलते हैं. अट्ठाईस October, दो हज़ार इक्कीस को सब बंद हुआ, और पूरे तिहत्तर घंटे बंद रहा. और मज़े की बात, servers सारे चालू थे.
+---
+चलो, तुम्हारी एक join request के साथ चलते हैं. Play दबाते ही request पूछती है, मेरा game server कहाँ है? ये पता बताता है Consul, यानी Roblox की phone directory. और Consul हर नया पता अपनी diary में लिखता है, एक database file में, जिसका नाम है BoltDB.
+---
+उस दिन directory ने जवाब देना ही बंद कर दिया. तुम्हारी request line में खड़ी रही, और पीछे लाखों और. सबने सोचा, hardware ख़राब है. Machines बदलीं, फिर एक सौ अट्ठाईस core वाली बड़ी machines लगाईं. कुछ नहीं सुधरा, उल्टा हालत और बिगड़ी.
+---
+असली वजह दो थीं. एक, एक दिन पहले Consul का नया streaming feature चालू हुआ था, और भारी load में सारा traffic एक ही पतली गली में अटकने लगा. दो, diary फूल गई थी. हर छोटी सी entry के साथ, करीब आठ MB का पूरा हिसाब फिर से लिखा जा रहा था. और twist, monitoring भी Consul पे ही टिकी थी, तो debug करने वाले भी अंधे थे. Fix: streaming बंद, diary compact, और players को दस दस percent करके वापस लाया गया.
+---
+जिस चीज़ से सब कुछ पूछता है, उसे सबसे ज़्यादा test करो, और अपनी monitoring उसी पे मत टिकाओ. Follow करो Debug Diaries.
