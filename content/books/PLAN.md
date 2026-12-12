@@ -13,7 +13,7 @@ Style guides: `github.com/lemomo-ai/lemo-opuscar` → `styles/<slug>/STYLE.md` (
 | D | Thinking, Fast and Slow | Daniel Kahneman | `chalkboard` (deep green slate, chalk writes itself, write the wrong belief → wipe → write the truth) | every bias is "a misconception set right" | 30 | Mind |
 | E | Rich Dad Poor Dad | Robert Kiyosaki | `midcentury-toon` (1950s classroom-film look, flat offset colour, geometric people, cool jazz) | a money fable with two characters, like a 1950s "follow along" film | 12 | RichDad |
 
-Cover accent per slot: A `#F5AA00` (ink `#1E1E22`) · B `#FF48B0` (ink `#FFFFFF`) · C `#B02E22` (ink `#F2ECDE`) · D `#F2D46A` (ink `#1F3A2E`) · E `#2E7D74` (ink `#FFFFFF`).
+Cover accent per slot: A `#F5AA00` (ink `#1E1E22`) · B `#FF48B0` (ink `#FFFFFF`) · C `#B02E22` (ink `#F2ECDE`; from Deep Work: `#2CE8F5`, ink `#181425`) · D `#F2D46A` (ink `#1F3A2E`) · E `#2E7D74` (ink `#FFFFFF`).
 Daily times (IST): A 11:07 · B 12:13 · C 13:19 · D 14:23 · E 15:29 (one scheduled task per slot).
 
 Episode count follows book length (Thinking Fast and Slow is longest → 30; Ikigai / Rich Dad are short → 12).
@@ -131,3 +131,19 @@ Note: Atomic Habits had a pilot (BookBytes01, Remotion motion-graphics look). Sl
 10. Rukaawatein: dar, cynicism, aalas, ego
 11. Shuruaat kaise karein
 12. Book ki criticism + kya aaj bhi kaam ka hai · recap
+
+## C · Deep Work — pixel-rpg — 14 (queue book 1; slot C from 2026-12-12, slot dir `deepwork`, kit `lemo/books/kit-deepwork/`, Highlight: DeepWork)
+1. Deep work vs shallow work — rare bhi, valuable bhi (the deep work hypothesis)
+2. Nayi economy ke do skills: mushkil cheez jaldi seekhna + top quality output
+3. Busyness = productivity ka dhokha (busy dikhna ≠ kaam)
+4. Attention residue — task switch ka hangover (Sophie Leroy)
+5. Deep life = good life: attention hi experience banata hai, craft & flow
+6. Rule 1 · Work deeply: apni depth philosophy chuno (monastic, bimodal, rhythmic, journalistic)
+7. Rituals: kahan, kitni der, kaise, kya support
+8. Grand gesture + collaboration ka sahi tareeka (hub & spoke)
+9. 4DX: lead measures aur scoreboard
+10. Shutdown ritual — "shutdown complete"
+11. Rule 2 · Embrace boredom: internet ke liye time block, productive meditation
+12. Rule 3 · Quit social media? any-benefit vs craftsman approach, 30-din test
+13. Rule 4 · Drain the shallows: din ka har minute schedule, fixed-schedule productivity
+14. Email: bhejne wale ko zyada kaam do, har mail ka jawab zaroori nahi · recap
