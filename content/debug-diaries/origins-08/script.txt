@@ -1,0 +1,11 @@
+एक SMS में सिर्फ 160 characters ही क्यों? ना 150, ना 200. ये number किसी ने random नहीं चुना था. इसके पीछे है, एक typewriter.
+---
+1985, Germany. Friedhelm Hillebrand, GSM mobile standard पर काम कर रहे थे. सवाल था, एक छोटे message में कितने letters काफी हैं?
+---
+तो उन्होंने typewriter पर random sentences और सवाल लिखे, और हर एक के letters गिने. ज़्यादातर, 160 से कम निकले. Postcards और telex messages भी, अक्सर इतने में ही आ जाते थे.
+---
+और एक engineering reason भी था. Network के signaling channel में जगह थी सिर्फ 140 bytes. हर character को 7 bits में pack करो, तो 140 bytes में आ जाते हैं, पूरे 160 characters.
+---
+फिर आया 3 December 1992. UK में engineer Neil Papworth ने एक computer से दुनिया का पहला SMS भेजा: Merry Christmas. उस phone से reply भेजने का option ही नहीं था.
+---
+तो अगली बार message 160 पर कटे, याद रखना, ये limit एक typewriter और कुछ bits से आई थी. Follow करो Debug Diaries.
