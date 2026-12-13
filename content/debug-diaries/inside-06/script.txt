@@ -1,0 +1,15 @@
+Pay दबाया, और कुछ ही seconds में phone पर OTP आ गया. पर ये छह अंक, कहाँ-कहाँ से होकर आए? चलो, अंदर चलते हैं.
+---
+शुरुआत bank के data centre से. आपने pay दबाया, तो bank का server एक random, छह अंक का code बनाता है. छह अंक मतलब, दस लाख possible codes. Server इसे थोड़ी देर याद रखता है, फिर ये expire हो जाता है.
+---
+अब ये code, एक SMS में भरकर निकलता है. पर India में, हर business SMS का रास्ता, TRAI के DLT system पर registered होना चाहिए. और दिसंबर दो हज़ार चौबीस से, unregistered रास्ते वाला SMS, बीच में ही reject हो जाता है.
+---
+रास्ता सही है, तो SMS पहुँचता है आपके telecom operator के SMS centre में. इसे SMSC कहते हैं. ये store and forward करता है. पहले message रखता है, फिर आपका phone ढूँढकर आगे भेजता है. Phone बंद है, तो बाद में फिर try करता है.
+---
+SMSC पता करता है, आपका phone अभी किस tower के पास है. फिर वो tower, radio signal से message आपके phone तक भेज देता है. और मज़े की बात, इसके लिए mobile data on होना ज़रूरी नहीं.
+---
+पर SMS में जगह बहुत कम है. एक SMS में सिर्फ़ एक सौ चालीस bytes आते हैं, यानी लगभग एक सौ साठ English characters. इसीलिए OTP वाले messages, छोटे और सीधे रखे जाते हैं.
+---
+अब आपके phone के अंदर. कई Android apps, OTP खुद भर देते हैं. Google के SMS Retriever system में, message के आख़िर में एक ग्यारह character का code होता है, जो बताता है कि ये SMS किस app के लिए है. Match हुआ, तो app सिर्फ़ वही SMS पढ़ता है.
+---
+तो सफ़र ये था: bank का server, DLT का check, operator का SMS centre, tower, और आपका phone. सब कुछ, कुछ ही seconds में. Follow करो Debug Diaries.

@@ -1,0 +1,215 @@
+[
+ {
+  "id": "v1",
+  "hi": "Pay दबाया, और कुछ ही seconds में phone पर OTP आ गया. पर ये छह अंक, कहाँ-कहाँ से होकर आए? चलो, अंदर चलते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Pay dabaya, aur kuch hi seconds mein OTP aa gaya.",
+    "en": "You tap pay, and within seconds an OTP arrives."
+   },
+   {
+    "t": 3.43,
+    "hg": "Par ye chhah ank, kahan-kahan se hokar aaye?",
+    "en": "But where did these six digits travel from?"
+   },
+   {
+    "t": 6.08,
+    "hg": "Chalo, andar chalte hain.",
+    "en": "Let's go inside."
+   }
+  ]
+ },
+ {
+  "id": "v2",
+  "hi": "शुरुआत bank के data centre से. आपने pay दबाया, तो bank का server एक random, छह अंक का code बनाता है. छह अंक मतलब, दस लाख possible codes. Server इसे थोड़ी देर याद रखता है, फिर ये expire हो जाता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Shuruaat bank ke data centre se.",
+    "en": "It starts in the bank's data centre."
+   },
+   {
+    "t": 1.85,
+    "hg": "Pay dabaya, to bank ka server ek random 6-ank ka code banata hai.",
+    "en": "You tap pay: the bank's server makes a random six-digit code."
+   },
+   {
+    "t": 6.44,
+    "hg": "Chhah ank matlab, das lakh possible codes.",
+    "en": "Six digits means ten lakh (1,000,000) possible codes."
+   },
+   {
+    "t": 9.4,
+    "hg": "Server ise thodi der yaad rakhta hai,",
+    "en": "The server remembers it for a short while,"
+   },
+   {
+    "t": 11.39,
+    "hg": "phir ye expire ho jata hai.",
+    "en": "then it expires."
+   }
+  ]
+ },
+ {
+  "id": "v3",
+  "hi": "अब ये code, एक SMS में भरकर निकलता है. पर India में, हर business SMS का रास्ता, TRAI के DLT system पर registered होना चाहिए. और दिसंबर दो हज़ार चौबीस से, unregistered रास्ते वाला SMS, बीच में ही reject हो जाता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ab ye code, ek SMS mein bharkar nikalta hai.",
+    "en": "Now the code leaves, packed into an SMS."
+   },
+   {
+    "t": 3.08,
+    "hg": "Par India mein, har business SMS ka raasta",
+    "en": "But in India, the route of every business SMS"
+   },
+   {
+    "t": 5.88,
+    "hg": "TRAI ke DLT system par registered hona chahiye.",
+    "en": "must be registered on TRAI's DLT system."
+   },
+   {
+    "t": 9.04,
+    "hg": "Aur December 2024 se, unregistered raaste wala SMS",
+    "en": "And since December 2024, an SMS on an unregistered route"
+   },
+   {
+    "t": 13.16,
+    "hg": "beech mein hi reject ho jata hai.",
+    "en": "gets rejected on the way."
+   }
+  ]
+ },
+ {
+  "id": "v4",
+  "hi": "रास्ता सही है, तो SMS पहुँचता है आपके telecom operator के SMS centre में. इसे SMSC कहते हैं. ये store and forward करता है. पहले message रखता है, फिर आपका phone ढूँढकर आगे भेजता है. Phone बंद है, तो बाद में फिर try करता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Raasta sahi hai, to SMS operator ke SMS centre pahunchta hai.",
+    "en": "Route checks out? The SMS reaches your operator's SMS centre."
+   },
+   {
+    "t": 4.88,
+    "hg": "Ise SMSC kehte hain. Ye store and forward karta hai.",
+    "en": "It's called the SMSC. It stores, then forwards."
+   },
+   {
+    "t": 8.12,
+    "hg": "Pehle message rakhta hai, phir phone dhoondhkar bhejta hai.",
+    "en": "It holds the message, finds your phone, then sends it on."
+   },
+   {
+    "t": 11.69,
+    "hg": "Phone band hai, to baad mein phir try karta hai.",
+    "en": "Phone switched off? It tries again later."
+   }
+  ]
+ },
+ {
+  "id": "v5",
+  "hi": "SMSC पता करता है, आपका phone अभी किस tower के पास है. फिर वो tower, radio signal से message आपके phone तक भेज देता है. और मज़े की बात, इसके लिए mobile data on होना ज़रूरी नहीं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "SMSC pata karta hai, aapka phone abhi kis tower ke paas hai.",
+    "en": "The SMSC finds which tower your phone is near right now."
+   },
+   {
+    "t": 3.75,
+    "hg": "Phir wo tower, radio signal se message phone tak bhejta hai.",
+    "en": "Then that tower sends the message to your phone by radio."
+   },
+   {
+    "t": 7.64,
+    "hg": "Aur mazze ki baat: iske liye mobile data on hona zaroori nahi.",
+    "en": "And the fun part: your mobile data doesn't need to be on."
+   }
+  ]
+ },
+ {
+  "id": "v6",
+  "hi": "पर SMS में जगह बहुत कम है. एक SMS में सिर्फ़ एक सौ चालीस bytes आते हैं, यानी लगभग एक सौ साठ English characters. इसीलिए OTP वाले messages, छोटे और सीधे रखे जाते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Par SMS mein jagah bahut kam hai.",
+    "en": "But an SMS has very little room."
+   },
+   {
+    "t": 1.93,
+    "hg": "Ek SMS mein sirf 140 bytes aate hain,",
+    "en": "One SMS carries only 140 bytes,"
+   },
+   {
+    "t": 4.8,
+    "hg": "yaani lagbhag 160 English characters.",
+    "en": "that's about 160 English characters."
+   },
+   {
+    "t": 7.49,
+    "hg": "Isiliye OTP messages chhote aur seedhe rakhe jaate hain.",
+    "en": "That's why OTP messages are kept short and simple."
+   }
+  ]
+ },
+ {
+  "id": "v7",
+  "hi": "अब आपके phone के अंदर. कई Android apps, OTP खुद भर देते हैं. Google के SMS Retriever system में, message के आख़िर में एक ग्यारह character का code होता है, जो बताता है कि ये SMS किस app के लिए है. Match हुआ, तो app सिर्फ़ वही SMS पढ़ता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ab phone ke andar. Kai Android apps OTP khud bhar dete hain.",
+    "en": "Inside your phone: many Android apps fill in the OTP themselves."
+   },
+   {
+    "t": 4.34,
+    "hg": "Google ke SMS Retriever mein, message ke aakhir mein",
+    "en": "In Google's SMS Retriever, at the end of the message"
+   },
+   {
+    "t": 6.63,
+    "hg": "ek 11 character ka code hota hai,",
+    "en": "there's an 11-character code"
+   },
+   {
+    "t": 9.79,
+    "hg": "jo batata hai ye SMS kis app ke liye hai.",
+    "en": "that says which app this SMS is for."
+   },
+   {
+    "t": 12.33,
+    "hg": "Match hua, to app sirf wahi SMS padhta hai.",
+    "en": "If it matches, the app reads only that SMS."
+   }
+  ]
+ },
+ {
+  "id": "v8",
+  "hi": "तो सफ़र ये था: bank का server, DLT का check, operator का SMS centre, tower, और आपका phone. सब कुछ, कुछ ही seconds में. Follow करो Debug Diaries.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "To safar ye tha: bank ka server, DLT ka check,",
+    "en": "So the journey: the bank's server, the DLT check,"
+   },
+   {
+    "t": 3.75,
+    "hg": "operator ka SMS centre, tower, aur aapka phone.",
+    "en": "the operator's SMS centre, the tower, and your phone."
+   },
+   {
+    "t": 6.97,
+    "hg": "Sab kuch, kuch hi seconds mein.",
+    "en": "All of it, in just seconds."
+   },
+   {
+    "t": 8.86,
+    "hg": "Follow karo Debug Diaries.",
+    "en": "Follow Debug Diaries."
+   }
+  ]
+ }
+]
