@@ -1,0 +1,214 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>One Page · The Alchemist</title>
+<style>
+@font-face{font-family:CormI;src:url(fonts/CormorantGaramond-500i.woff2) format('woff2');font-style:italic;font-weight:500}
+@font-face{font-family:CormR;src:url(fonts/CormorantGaramond-600.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Hand;src:url(fonts/PatrickHand-Regular.ttf) format('truetype')}
+html,body{margin:0;background:#f1e9da;overflow:hidden}canvas{display:block}
+</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// One Page · The Alchemist slot kit (slot E, queue book 2) — Lemo-Opuscar "watercolor" grammar, portrait 1080x1920.
+// Stroke engine below adapted from lemo-opuscar styles/watercolor/demo/engine.js (MIT); rig, overlay and films are ours.
+// ---------- basic utilities ----------
+const W = 1080, H = 1920;
+function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let RNG = mulberry(20260924);
+const rnd = (a = 0, b = 1) => a + (b - a) * RNG();
+const pick = a => a[Math.floor(RNG() * a.length)];
+function withSeed(seed, fn) { const keep = RNG; RNG = mulberry(seed); try { return fn(); } finally { RNG = keep; } }
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const ss = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const eio = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const eo = t => 1 - Math.pow(1 - clamp(t), 3);
+const ei = t => Math.pow(clamp(t), 2.2);
+const hash = n => { n = Math.sin(n * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
+const vnoise = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i), hash(i + 1), u); };
+const fbm = x => vnoise(x) * .55 + vnoise(x * 2.1 + 17) * .3 + vnoise(x * 4.3 + 41) * .15;
+
+// monotone cubic interpolation (Fritsch–Carlson), for camera paths
+function monotone(keys) {
+  const n = keys.length, xs = keys.map(k => k[0]), ys = keys.map(k => k[1]);
+  const d = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+  }
+  return t => {
+    if (t <= xs[0]) return ys[0]; if (t >= xs[n - 1]) return ys[n - 1];
+    let i = 0; while (t > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], u = (t - xs[i]) / h, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * ys[i] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * ys[i + 1] + (u3 - u2) * h * m[i + 1];
+  };
+}
+
+// ---------- colour ----------
+const PAPER = '#f1e9da', INK = '#2b2520', INK2 = '#3d3129';
+const _rgb = {};
+const hex2rgb = h => _rgb[h] || (_rgb[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const mixc = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const rgba = (h, a) => { const c = hex2rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${clamp(a).toFixed(3)})`; };
+
+// ---------- brush strokes ----------
+function qcurve(x0, y0, x1, y1, bend = 0, n = 12) {
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  const cx = mx - dy / L * bend, cy = my + dx / L * bend, out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]); }
+  return out;
+}
+function qctrl(x0, y0, cx, cy, x1, y1, n = 12) {
+  const out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]); }
+  return out;
+}
+const polar = (x, y, a, len, bend = 0, n = 8) => qcurve(x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, bend, n);
+
+// one stroke: centreline + width profile + dry-brush feibai (飞白, dry-brush streaks: a number of "bristles")
+function mk(pts, w, col, o = {}) {
+  const n = pts.length, ws = [], nx = [], ny = [];
+  const seed = rnd(0, 1000), rough = o.rough ?? .22, prof = o.prof || 'brush';
+  for (let i = 0; i < n; i++) {
+    const s = i / (n - 1); let f;
+    if (prof === 'leaf') f = Math.pow(Math.sin(Math.PI * (s * .94 + .03)), .7);
+    else if (prof === 'even') f = Math.min(1, s / .06 + .35) * Math.min(1, (1 - s) / .08 + .4);
+    else if (prof === 'tip') f = Math.pow(1 - s * .92, .85) * Math.min(1, s / .05 + .6);
+    else if (prof === 'trunk') f = (1 - s * .62) * (1 + Math.max(0, .06 - s) * 9);
+    else f = Math.min(1, s / .1 + .3) * Math.pow(1 - s * .85, .6);
+    ws.push(Math.max(.5, w * f * (1 + rough * (vnoise(seed + i * .9) * 2 - 1))));
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    nx.push(-dy / L); ny.push(dx / L);
+  }
+  const nb = o.nb ?? (w >= 6 ? Math.min(9, Math.max(3, Math.round(w / 3.2))) : 0);
+  let br = null;
+  if (nb > 0) {
+    br = [];
+    for (let j = 0; j < nb; j++) {
+      const dash = []; for (let k = 0; k < 6; k++) dash.push(k % 2 ? rnd(1, w * .5 + 3) : rnd(18, 90));
+      br.push({ off: rnd(-.46, .46), bw: Math.max(.7, w / nb * rnd(.6, 1.3)), a: rnd(.3, .85), end: rnd(.72, 1), dash });
+    }
+  }
+  return { pts, ws, nx, ny, col, a: o.a ?? .92, rib: o.rib ?? (nb ? .62 : .92), br };
+}
+
+function drawS(c, s, p = 1, col = null, am = 1) {
+  if (p <= 0) return;
+  const P = s.pts, n = P.length, m = (n - 1) * clamp(p), k = Math.floor(m), f = m - k, cc = col || s.col;
+  const cnt = f > .001 && k < n - 1 ? k + 2 : k + 1;
+  const X = i => i <= k ? P[i][0] : lerp(P[k][0], P[k + 1][0], f), Y = i => i <= k ? P[i][1] : lerp(P[k][1], P[k + 1][1], f);
+  c.beginPath();
+  for (let i = 0; i < cnt; i++) { const j = Math.min(i, n - 1), hw = s.ws[j] / 2 * (p < 1 && i === cnt - 1 ? .5 : 1); const x = X(i) + s.nx[j] * hw, y = Y(i) + s.ny[j] * hw; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  for (let i = cnt - 1; i >= 0; i--) { const j = Math.min(i, n - 1), hw = s.ws[j] / 2 * (p < 1 && i === cnt - 1 ? .5 : 1); c.lineTo(X(i) - s.nx[j] * hw, Y(i) - s.ny[j] * hw); }
+  c.closePath(); c.fillStyle = rgba(cc, s.a * s.rib * am); c.fill();
+  if (s.br) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const b of s.br) {
+      const e = Math.min(m, (n - 1) * b.end), kk = Math.floor(e); if (kk < 1) continue;
+      c.beginPath();
+      for (let i = 0; i <= kk; i++) { const hw = s.ws[i] * b.off, x = P[i][0] + s.nx[i] * hw, y = P[i][1] + s.ny[i] * hw; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.setLineDash(b.dash); c.lineWidth = b.bw; c.strokeStyle = rgba(cc, s.a * b.a * am); c.stroke();
+    }
+    c.setLineDash([]);
+  }
+}
+
+// a set of strokes "painted in" in order: p∈[0,1]
+function drawList(c, L, p = 1, col = null, am = 1) {
+  const N = L.length; if (!N) return;
+  if (p >= 1) { for (const s of L) drawS(c, s, 1, col, am); return; }
+  const dur = Math.min(.5, Math.max(.12, 4 / N));
+  for (let j = 0; j < N; j++) { const t0 = j / N * (1 - dur); drawS(c, L[j], (p - t0) / dur, col, am); }
+}
+
+function bbox(L, pad = 6) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const s of L) for (let i = 0; i < s.pts.length; i++) { const [x, y] = s.pts[i], w = s.ws[i]; x0 = Math.min(x0, x - w); y0 = Math.min(y0, y - w); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + w); }
+  return [Math.floor(x0 - pad), Math.floor(y0 - pad), Math.ceil(x1 + pad), Math.ceil(y1 + pad)];
+}
+function sprite(L, col = null) {
+  const [x0, y0, x1, y1] = bbox(L), cv = document.createElement('canvas');
+  cv.width = Math.max(1, x1 - x0); cv.height = Math.max(1, y1 - y0);
+  const c = cv.getContext('2d'); c.translate(-x0, -y0); for (const s of L) drawS(c, s, 1, col);
+  return { cv, x0, y0, x1, y1 };
+}
+
+// leaf clump: a cluster of dotted leaves
+function clump(S, cx, cy, r, n, cols, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), rr = r * Math.sqrt(rnd());
+    const x = cx + Math.cos(a) * rr * (o.sx ?? 1.25), y = cy + Math.sin(a) * rr * (o.sy ?? .8);
+    const d = o.dir !== undefined ? o.dir + rnd(-(o.spread ?? .6), o.spread ?? .6) : rnd(0, Math.PI * 2);
+    const len = rnd(o.l0 ?? 10, o.l1 ?? 22), w = rnd(o.w0 ?? 6, o.w1 ?? 12);
+    S.push(mk(qcurve(x, y, x + Math.cos(d) * len, y + Math.sin(d) * len, rnd(-3, 3), 5), w, pick(cols), { prof: 'leaf', nb: w > 9 ? 3 : 0, a: rnd(o.a0 ?? .72, o.a1 ?? .95), rough: .3 }));
+  }
+}
+// ink line along one side of a stroke (the light/shadow edge of a trunk)
+function edgeOf(s, side, w, col, a = .85) {
+  const pts = s.pts.map((p, i) => [p[0] + s.nx[i] * s.ws[i] * .47 * side, p[1] + s.ny[i] * s.ws[i] * .47 * side]);
+  return mk(pts, w, col, { prof: 'even', nb: 0, a, rough: .35 });
+}
+
+// ---------- One Page rig (portrait) ----------
+const cv=document.getElementById('c'), C=cv.getContext('2d');
+const ACC='#c8442a', SKY='#f3dcb4', SAND='#d9a75f', DUNE='#b9773f', SAGE='#8ea06a', LEAF='#5d7a4a', SLATE='#7d97a8', INKB='#6b5443';
+let PAPERCV=null;
+function makePaper(){ // warm cotton sheet: base + 3 octaves smooth noise ±3.5% + fibres + grain + vignette (deterministic)
+  const p=document.createElement('canvas');p.width=W;p.height=H;const c=p.getContext('2d');
+  c.fillStyle=PAPER;c.fillRect(0,0,W,H);
+  withSeed(77,()=>{
+    for(const [s,a] of [[260,.035],[90,.025],[30,.018]]){for(let y=-s;y<H+s;y+=s*.6)for(let x=-s;x<W+s;x+=s*.6){c.fillStyle=rgba(rnd()<.5?'#ffffff':'#b89a70',a*rnd());c.beginPath();c.ellipse(x+rnd(-s,s)*.3,y+rnd(-s,s)*.3,s*rnd(.5,.9),s*rnd(.4,.8),rnd(0,3),0,7);c.fill();}}
+    c.lineWidth=.8;for(let i=0;i<3200;i++){const x=rnd(0,W),y=rnd(0,H),a=rnd(0,6.3),l=rnd(4,16);c.strokeStyle=rgba(rnd()<.5?'#9c8566':'#ffffff',rnd(.06,.16));c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*l*.5+rnd(-3,3),y+Math.sin(a)*l*.5+rnd(-3,3),x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke();}
+    const g=c.getImageData(0,0,W,H),d=g.data;for(let i=0;i<d.length;i+=4){const n=(RNG()-.5)*9;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}c.putImageData(g,0,0);
+  });
+  const v=c.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.75);v.addColorStop(0,'rgba(90,60,30,0)');v.addColorStop(1,'rgba(90,60,30,.16)');c.fillStyle=v;c.fillRect(0,0,W,H);
+  PAPERCV=p;
+}
+const paper=(c)=>c.drawImage(PAPERCV,0,0);
+// wash: polygon painted in 3 jittered passes at a third of the opacity (pooled edge)
+function mkWash(pts,col,a=.5,j=6){const passes=[];for(let k=0;k<3;k++)passes.push(pts.map(([x,y])=>[x+rnd(-j,j),y+rnd(-j,j)]));return {passes,col,a};}
+function drawWash(c,w,am=1){for(const P of w.passes){c.beginPath();P.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=rgba(w.col,w.a/3*am);c.fill();}}
+// a wobbly blob outline (for washes)
+function blob(cx,cy,rx,ry,n=28,rough=.12,ph=0){const o=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=1+rough*(vnoise(ph+i*.7)*2-1);o.push([cx+Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r]);}return o;}
+function rectPts(x0,y0,x1,y1,n=6){const o=[];for(let i=0;i<=n;i++)o.push([lerp(x0,x1,i/n),y0]);for(let i=0;i<=n;i++)o.push([x1,lerp(y0,y1,i/n)]);for(let i=0;i<=n;i++)o.push([lerp(x1,x0,i/n),y1]);for(let i=0;i<=n;i++)o.push([x0,lerp(y1,y0,i/n)]);return o;}
+// hand-written text: drawn twice over a paper halo, revealed left to right like writing
+function hand(c,txt,x,y,p,o={}){if(p<=0)return;const size=o.size||54,font=o.font||`${size}px Hand`,col=o.col||INK,al=o.align||'left';
+  c.save();c.font=font;c.textBaseline='alphabetic';const w=c.measureText(txt).width;const x0=al==='center'?x-w/2:al==='right'?x-w:x;
+  c.beginPath();c.rect(x0-20,y-size*1.3,(w+40)*ss(p),size*1.9);c.clip();c.textAlign='left';
+  if(o.halo!==false){c.lineJoin='round';c.lineWidth=size*.22;c.strokeStyle=rgba(PAPER,.85);c.strokeText(txt,x0,y);}
+  c.globalAlpha=(o.a??1)*.82;c.fillStyle=col;c.fillText(txt,x0,y);c.globalAlpha=(o.a??1)*.35;c.fillText(txt,x0+.8,y+.6);c.restore();return w;}
+function serif(c,txt,x,y,size,o={}){if((o.a??1)<=0.002)return;c.save();c.globalAlpha=o.a??1;c.font=`${o.it?'italic 500':'600'} ${size}px ${o.it?'CormI':'CormR'}`;c.textAlign=o.align||'center';c.textBaseline='alphabetic';
+  if(o.ls){c.letterSpacing=o.ls+'px';}if(o.halo){c.lineJoin='round';c.lineWidth=size*.2;c.strokeStyle=rgba(PAPER,.9);c.strokeText(txt,x,y);}c.fillStyle=o.col||INK;c.fillText(txt,x,y);c.restore();}
+// pen leader line that grows to its specimen
+function leader(c,x0,y0,x1,y1,p,col=INK2){if(p<=0)return;const q=ss(p);c.save();c.strokeStyle=rgba(col,.8);c.lineWidth=2.2;c.lineCap='round';c.beginPath();c.moveTo(x0,y0);const mx=(x0+x1)/2+(y1-y0)*.12,my=(y0+y1)/2-(x1-x0)*.12;
+  const N=20;for(let i=1;i<=N*q;i++){const s=i/N,u=1-s;c.lineTo(u*u*x0+2*u*s*mx+s*s*x1,u*u*y0+2*u*s*my+s*s*y1);}c.stroke();if(q>=1){c.fillStyle=rgba(col,.8);c.beginPath();c.arc(x1,y1,4,0,7);c.fill();}c.restore();}
+// brush-edge wipe: wavy vertical edge sweeping left→right; inside the edge the new sheet
+function wipeClip(c,p,ph=0){const x=lerp(-140,W+140,eio(p));c.beginPath();c.moveTo(-10,-10);for(let y=-10;y<=H+10;y+=40){c.lineTo(x+60*Math.sin(y*.006+ph)+30*(vnoise(y*.02+ph)-.5)*2,y);}c.lineTo(-10,H+10);c.closePath();}
+// mist: paper-coloured layer rising with a wavy edge (p 0→1 covers the sheet)
+function mist(c,p,ph=0){if(p<=0)return;const top=lerp(H+80,-200,eio(p));c.save();c.beginPath();c.moveTo(-10,H+10);for(let x=-10;x<=W+10;x+=30)c.lineTo(x,top+50*Math.sin(x*.008+ph)+25*vnoise(x*.03+ph));c.lineTo(W+10,H+10);c.closePath();c.clip();c.globalAlpha=.94;paper(c);c.restore();}
+// ---------- overlay ----------
+function header(c,t){const F=window.FILM;const a=ss(seg(t,.1,.8));if(a<=0)return;
+  serif(c,`ONE PAGE  ·  ${F.book}  ·  EP ${String(F.ep).padStart(2,'0')}/${F.total}`,W/2,118,40,{ls:5,col:INK,a:.88*a,halo:true});
+  if(!HDR)HDR=withSeed(5,()=>mk(qcurve(300,142,780,140,-3,10),7,ACC,{prof:'even',nb:3,a:.75}));drawS(c,HDR,a);}
+let HDR=null;
+function wrap(c,txt,maxw){const ws=txt.split(' '),L=[];let cur='';for(const w of ws){const s=cur?cur+' '+w:w;if(c.measureText(s).width>maxw&&cur){L.push(cur);cur=w}else cur=s}if(cur)L.push(cur);
+  if(L.length===2){/* balance */const all=txt.split(' ');let best=null;for(let i=1;i<all.length;i++){const a=all.slice(0,i).join(' '),b=all.slice(i).join(' ');const m=Math.max(c.measureText(a).width,c.measureText(b).width);if(m<=maxw&&(!best||m<best[0]))best=[m,a,b]}if(best)return [best[1],best[2]]}return L;}
+function subtitle(c,t){const S=window.FILM.subs;let cur=null;for(const s of S){const t1=s[2]??1e9;if(t>=s[0]&&t<t1)cur=s;}if(!cur)return;
+  const a=ss(seg(t,cur[0],cur[0]+.18))*(cur[2]!==undefined?1-ss(seg(t,cur[2]-.15,cur[2])):1);c.save();c.font='italic 500 58px CormI';const L=wrap(c,cur[1],940);
+  const y0=1705-(L.length-1)*66;L.forEach((l,i)=>serif(c,l,W/2,y0+i*66,58,{it:true,col:INK,a:.9*a,halo:true}));c.restore();}
+let PILL=null;function follow(c,t){const F=window.FILM;if(t<F.follow)return;const p=ss(seg(t,F.follow,F.follow+.7));
+  if(!PILL)PILL=withSeed(9,()=>mk(qcurve(300,214,780,214,0,12),66,ACC,{prof:'even',nb:6,a:.85,rough:.12}));drawS(c,PILL,p);
+  if(p>.6)serif(c,'Follow @onepagebytes',W/2,228,40,{ls:1,col:PAPER,a:ss(seg(p,.6,1))});}
+// ---------- render ----------
+window.render=function(t){C.setTransform(1,0,0,1,0,0);paper(C);window.FILM.draw(C,t);header(C,t);follow(C,t);subtitle(C,t);};
+(async()=>{try{while(!window.FILM)await new Promise(r=>setTimeout(r,20));await document.fonts.load('600 40px CormR');await document.fonts.load('italic 500 40px CormI');await document.fonts.load('40px Hand');await document.fonts.ready;
+  makePaper();window.FILM.init&&window.FILM.init();window.DUR=window.FILM.dur;window.EV=window.FILM.ev;window.render(0);window.READY=true;}catch(e){console.error(e);throw e}})();
+</script>
+<script src="film.js"></script>
+</body></html>

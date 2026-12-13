@@ -13,7 +13,7 @@ Style guides: `github.com/lemomo-ai/lemo-opuscar` → `styles/<slug>/STYLE.md` (
 | D | Thinking, Fast and Slow | Daniel Kahneman | `chalkboard` (deep green slate, chalk writes itself, write the wrong belief → wipe → write the truth) | every bias is "a misconception set right" | 30 | Mind |
 | E | Rich Dad Poor Dad | Robert Kiyosaki | `midcentury-toon` (1950s classroom-film look, flat offset colour, geometric people, cool jazz) | a money fable with two characters, like a 1950s "follow along" film | 12 | RichDad |
 
-Cover accent per slot: A `#F5AA00` (ink `#1E1E22`) · B `#FF48B0` (ink `#FFFFFF`) · C `#B02E22` (ink `#F2ECDE`; from Deep Work: `#2CE8F5`, ink `#181425`) · D `#F2D46A` (ink `#1F3A2E`) · E `#2E7D74` (ink `#FFFFFF`).
+Cover accent per slot: A `#F5AA00` (ink `#1E1E22`) · B `#FF48B0` (ink `#FFFFFF`) · C `#B02E22` (ink `#F2ECDE`; from Deep Work: `#2CE8F5`, ink `#181425`) · D `#F2D46A` (ink `#1F3A2E`) · E `#2E7D74` (ink `#FFFFFF`; from The Alchemist: `#C8442A`, ink `#FFFFFF`).
 Daily times (IST): A 11:07 · B 12:13 · C 13:19 · D 14:23 · E 15:29 (one scheduled task per slot).
 
 Episode count follows book length (Thinking Fast and Slow is longest → 30; Ikigai / Rich Dad are short → 12).
@@ -147,3 +147,15 @@ Note: Atomic Habits had a pilot (BookBytes01, Remotion motion-graphics look). Sl
 12. Rule 3 · Quit social media? any-benefit vs craftsman approach, 30-din test
 13. Rule 4 · Drain the shallows: din ka har minute schedule, fixed-schedule productivity
 14. Email: bhejne wale ko zyada kaam do, har mail ka jawab zaroori nahi · recap
+
+## E · The Alchemist — watercolor — 10 (queue book 2; slot E from 2026-12-13, slot dir `alchemist`, kit `lemo/books/kit-alchemist/`, Highlight: Alchemist)
+1. Personal Legend — bachpan ka sapna (Santiago ka baar-baar wala sapna; fable hai, plan nahi)
+2. "Universe conspires" + beginner's luck — book ka claim, aur doosri side
+3. Omens — signs pe dhyaan dena (aur confirmation bias ka catch)
+4. Melchizedek aur "duniya ka sabse bada jhooth": fate ke haath mein sab hai
+5. Crystal merchant — sapne ko sirf sapna rehne dena (Mecca jo kabhi nahi gaya)
+6. Englishman vs Santiago — kitaabon se seekhna vs chalke seekhna
+7. Dar: haar ka dar haar se bura (heart ke fears)
+8. Fatima — pyaar jo rokta nahi
+9. Dil ki suno, Soul of the World — aur catch: dil bhi galat hota hai
+10. Khazana ghar pe hi tha — safar ka matlab · recap
