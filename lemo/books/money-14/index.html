@@ -1,0 +1,311 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>One Page · Psychology of Money</title>
+<style>@font-face{font-family:'Jost';src:url(fonts/Jost.ttf) format('truetype');font-weight:100 900;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Riso print compositor adapted from lemo-opuscar styles/risograph/demo/riso.js (MIT, LemoLab) — technique only.
+// Riso print compositor (WebGL2)
+// Input: one "separation canvas" — R = blue plate density, G = yellow plate density, B = fluorescent pink plate density (0 = no ink, 255 = solid)
+//   drawing with plain source-over = automatic "knockout" (later shapes cover earlier ones on all three plates);
+//   using 'lighter' to add only to one channel = "overprint" (e.g. pink sun over blue sky → purple).
+// Output: three spot colours multiplied over a paper-white base, each plate with its own: misregistration (offset + slight rotation), halftone dots (own screen angle),
+//   ink grain (white pinholes in solids), uneven ink (streaks along the paper-feed direction + large density patches), rough plate edges, plate on/off gate and the "drum inking" reveal.
+const INK = {
+  blue: [0, 120, 191],        // Riso Blue
+  yellow: [255, 232, 0],      // Riso Yellow
+  pink: [255, 72, 176],       // Riso Fluorescent Pink
+};
+const PAPER = [244, 238, 226];   // #F4EEE2
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+
+const FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform vec2 uRes;
+uniform vec2 uOff[3];      // per-plate offset (px)
+uniform float uRot[3];     // per-plate slight rotation (rad, about the frame centre)
+uniform float uAng[3];     // screen angle
+uniform vec3 uInk[3];
+uniform vec3 uPaper;
+uniform float uSeed;       // changes once per "printed sheet" (12fps steps = boiling ink grain)
+uniform float uBoil;       // share of ink grain that boils 0..1
+uniform float uSheet;      // sheet-level variation (ink streaks / density): changes only on shot cuts, to avoid full-screen flicker
+uniform float uPeriod;     // halftone dot period px
+uniform float uGate[3];    // whether this plate is on the machine yet 0..1
+uniform float uSweep[3];   // inking reveal: the x (px) this plate has advanced to from left to right; >= uRes.x+200 means fully revealed
+uniform float uGrain;      // ink grain strength
+uniform float uWaterY;     // water line (px, canvas coordinates); <0 means no water
+uniform float uWaterAmp;   // reflection sway amplitude (px)
+uniform float uWaterT;
+uniform float uWaterSep;   // plate misregistration inside the reflection (0..1)
+uniform float uRefl;       // reflection strength
+uniform float uWaterB;     // lower edge of the water (px)
+out vec4 o;
+
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float h21s(vec2 p, float s){ return h21(p + s * 17.13); }
+float vn(vec2 p, float s){
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
+  float a = h21s(i, s), b = h21s(i + vec2(1, 0), s), c = h21s(i + vec2(0, 1), s), d = h21s(i + vec2(1, 1), s);
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+vec2 rot(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+
+float dens(int i, vec2 px){
+  vec2 q = rot(px - uRes * .5, uRot[i]) + uRes * .5 - uOff[i];
+  float d = texture(uTex, q / uRes)[i];
+  if (uWaterY > 0. && q.y > uWaterY && q.y < uWaterB) {
+    // reflection: flip about the water line, each plate sways on a sine with a different phase → the colours separate in the reflection
+    float fi = float(i);
+    float yy = 2. * uWaterY - q.y;
+    float depth = (q.y - uWaterY);
+    float w = sin(q.y * .09 + uWaterT * 2.3 + fi * 2.1) * (1. + depth * .012) + sin(q.y * .031 - uWaterT * 1.3 + fi) * .6;
+    float sep = uWaterSep * (fi - 1.) * 14.;
+    vec2 rq = vec2(q.x + w * uWaterAmp + sep, yy);
+    float r = rq.y > 0. ? texture(uTex, rq / uRes)[i] : 0.;
+    // horizontal breaks in the water (thin paper-white gaps in the ripples)
+    float gap = step(.72, vn(vec2(q.x * .012, q.y * .35) + uWaterT * vec2(.8, 0), 3.));
+    r *= uRefl * (1. - gap * .85);
+    d = 1. - (1. - d) * (1. - r);
+  }
+  return d;
+}
+
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  // paper: warm white + fibres
+  float fib = vn(px * vec2(.9, .25), 7.) * .5 + vn(px * .05, 9.) * .5;
+  vec3 col = uPaper * (.975 + .03 * fib);
+  for (int i = 0; i < 3; i++) {
+    if (uGate[i] <= 0.001) continue;
+    vec2 q = rot(px - uRes * .5, uRot[i]) + uRes * .5 - uOff[i];
+    float d = dens(i, px);
+    // inking reveal: inked area = x < uSweep (advances from left to right), with a slightly denser ink band at the advancing edge
+    float reveal = 1. - smoothstep(-5., 5., px.x - uSweep[i]);
+    float band = exp(-pow((px.x - uSweep[i]) / 22., 2.));
+    if (d < .002 && band < .01) continue;
+    // halftone dots: in this plate's coordinates (shift together with the misregistration)
+    vec2 g = rot(q, uAng[i]) / uPeriod;
+    float spot = 1. - (cos(6.2831853 * g.x) + cos(6.2831853 * g.y) + 2.) * .25; // 0..1
+    // ink grain and rough plate edges
+    // ink grain: the static part follows the paper (one sheet per shot), the boiling part changes once per printed sheet, with a small amplitude (uBoil)
+    float n1 = mix(h21s(floor(q * .9), uSheet + float(i) * 3.1), h21s(floor(q * .9), uSeed + float(i) * 3.1), uBoil);
+    float n2 = vn(q * .33, uSheet * .7 + float(i));
+    float thr = spot + (n1 - .5) * .16 * uGrain + (n2 - .5) * .12;
+    float dd = d * 1.06;
+    float cov = smoothstep(thr - .07, thr + .07, dd);
+    cov = max(cov, smoothstep(.9, 1., d) * .96);   // solid
+    // white pinholes (paper showing through solids)
+    float sp = h21s(floor(q * .55), uSheet * 1.3 + float(i) * 7.7 + floor(uSeed * uBoil * 2.) * 0.);
+    cov *= 1. - step(.955 - .03 * uGrain, sp) * .75 * smoothstep(.4, 1., d);
+    // uneven ink: streaks along the paper-feed direction (vertical) + large density patches + an overall density per sheet
+    float streak = vn(vec2(q.x * .025, q.y * .0022), 11. + float(i) + uSheet * .37);
+    float blot = vn(q * .004, 5. + float(i) * 2. + uSheet * .13);
+    float k = .80 + .14 * streak + .08 * blot;
+    k = clamp(k, 0., 1.);
+    float c = clamp(cov * k * reveal + band * .45 * smoothstep(0., .25, d), 0., 1.) * uGate[i];
+    col *= mix(vec3(1.), uInk[i], c);
+  }
+  o = vec4(col, 1.);
+}`;
+
+function makeRiso(out, W, H) {
+  const gl = out.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, alpha: false });
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  const U = n => gl.getUniformLocation(pr, n);
+  const u = {}; for (const n of ['uTex', 'uRes', 'uOff', 'uRot', 'uAng', 'uInk', 'uPaper', 'uSeed', 'uBoil', 'uSheet', 'uPeriod', 'uGate', 'uSweep', 'uGrain', 'uWaterY', 'uWaterAmp', 'uWaterT', 'uWaterSep', 'uRefl', 'uWaterB']) u[n] = U(n);
+  gl.viewport(0, 0, W, H);
+  return function print(plate, o = {}) {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plate);
+    const inks = o.inks || [INK.blue, INK.yellow, INK.pink];
+    gl.uniform1i(u.uTex, 0);
+    gl.uniform2f(u.uRes, W, H);
+    const off = o.off || [[0, 0], [0, 0], [0, 0]];
+    gl.uniform2fv(u.uOff, off.flat());
+    gl.uniform1fv(u.uRot, o.rot || [0, 0, 0]);
+    gl.uniform1fv(u.uAng, o.ang || [0.2618, 0, 1.309]);  // 15° / 0° / 75°
+    gl.uniform3fv(u.uInk, inks.map(c => c.map(v => v / 255)).flat());
+    gl.uniform3fv(u.uPaper, (o.paper || PAPER).map(v => v / 255));
+    gl.uniform1f(u.uSeed, o.seed ?? 0);
+    gl.uniform1f(u.uSheet, o.sheet ?? 0);
+    gl.uniform1f(u.uBoil, o.boil ?? .35);
+    gl.uniform1f(u.uPeriod, o.period ?? 7);
+    gl.uniform1fv(u.uGate, o.gate || [1, 1, 1]);
+    gl.uniform1fv(u.uSweep, o.sweep || [1e5, 1e5, 1e5]);
+    gl.uniform1f(u.uGrain, o.grain ?? 1);
+    const w = o.water || null;
+    gl.uniform1f(u.uWaterY, w ? w.y : -1);
+    gl.uniform1f(u.uWaterAmp, w ? w.amp : 0);
+    gl.uniform1f(u.uWaterT, w ? w.t : 0);
+    gl.uniform1f(u.uWaterSep, w ? w.sep : 0);
+    gl.uniform1f(u.uRefl, w ? w.refl : 0);
+    gl.uniform1f(u.uWaterB, w ? (w.b ?? 1e5) : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
+// ===== One Page · slot B kit (The Psychology of Money · risograph) — drawing rig, overlay, page contract =====
+// Portrait 1080x1920. The plate canvas: R = Blue #0078BF, G = Yellow #FFE800, B = Fluorescent Pink #FF48B0 (0..1 density).
+// Plain drawing knocks out (covers all plates); drawing inside over() only adds ink (overprint).
+// film.js must define window.FILM = { dur, ep, total, subs:[[t,text]], shots:[{t0,t1,draw(t,lt),off?,gate?,sweep?}], kicks:[t], ev:[{t,type}] , follow:t }
+const W = 1080, H = 1920;
+const FONT = 'Jost';
+const plate = document.createElement('canvas'); plate.width = W; plate.height = H;
+let g = plate.getContext('2d', { alpha: false });
+const G0 = g;
+const layerC = document.createElement('canvas'); layerC.width = W; layerC.height = H;
+const LG = layerC.getContext('2d');
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const eo = x => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
+const eio = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const twos = t => Math.floor(t * 12) / 12;           // characters act on twos
+const c255 = v => Math.round(clamp(v) * 255);
+const ink = (b = 0, y = 0, p = 0) => `rgb(${c255(b)},${c255(y)},${c255(p)})`;
+const inkA = c => Array.isArray(c) ? ink(c[0], c[1], c[2]) : c;
+// palette recipes (plate densities [blue, yellow, pink]) — see LOOK.md
+const P = {
+  paper: [0, 0, 0], blue: [1, 0, 0], pink: [0, 0, 1], yellow: [0, 1, 0],
+  violet: [1, 0, 1], green: [1, 1, 0], red: [0, 1, 1], night: [1, .8, .9],
+  skin: [0, .26, 0], blueT: [.22, 0, 0], blueM: [.45, 0, 0], pinkT: [0, 0, .22], pinkM: [0, 0, .45], yelT: [0, .4, 0],
+};
+
+function layer(fn, halo = 5) {
+  LG.setTransform(1, 0, 0, 1, 0, 0); LG.globalCompositeOperation = 'source-over'; LG.clearRect(0, 0, W, H);
+  const prev = g; LG.setTransform(prev.getTransform()); g = LG; try { fn(); } finally { g = prev; }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (halo > 0) { g.filter = 'brightness(0)'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.drawImage(layerC, Math.cos(a) * halo, Math.sin(a) * halo); } g.filter = 'none'; }
+  g.drawImage(layerC, 0, 0); g.restore();
+}
+function clear(c = P.paper) { g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = inkA(c); g.fillRect(0, 0, W, H); }
+function over(fn) { const o = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; fn(); g.globalCompositeOperation = o; }
+function fill(c) { g.fillStyle = inkA(c); g.fill(); }
+function circle(x, y, r, c) { g.beginPath(); g.arc(x, y, Math.max(.01, r), 0, TAU); fill(c); }
+function ellipse(x, y, rx, ry, rot, c) { g.beginPath(); g.ellipse(x, y, Math.max(.01, rx), Math.max(.01, ry), rot, 0, TAU); fill(c); }
+function rect(x, y, w, h, c) { g.fillStyle = inkA(c); g.fillRect(x, y, w, h); }
+function rrect(x, y, w, h, r, c) { g.beginPath(); g.roundRect(x, y, w, h, r); fill(c); }
+function poly(pts, c) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); fill(c); }
+function line(pts, w, c, cap = 'round') { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.lineCap = cap; g.lineJoin = 'round'; g.strokeStyle = inkA(c); g.stroke(); }
+function ring(x, y, r, w, c) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = w; g.strokeStyle = inkA(c); g.stroke(); }
+function text(s, x, y, size, c, { w = 700, align = 'center', base = 'alphabetic', track = 0 } = {}) {
+  g.font = `${w} ${size}px ${FONT}`; g.fillStyle = inkA(c); g.textAlign = align; g.textBaseline = base; g.letterSpacing = track + 'px';
+  g.fillText(s, x, y); g.letterSpacing = '0px';
+  if (window.__TXT) { const m = g.measureText(s), wd = m.width; const x0 = align === 'center' ? x - wd / 2 : align === 'right' ? x - wd : x; window.__TXT.push({ id: s, text: s, x0, y0: y - size, x1: x0 + wd, y1: y + size * .25 }); }
+}
+function measure(s, size, w = 700, track = 0) { g.font = `${w} ${size}px ${FONT}`; g.letterSpacing = track + 'px'; const m = g.measureText(s).width; g.letterSpacing = '0px'; return m; }
+// riso double-hit title: the same words on two plates, offset
+function title(s, x, y, size, a = P.blue, b = P.pink, d = 8, opt = {}) { text(s, x + d, y + d * .6, size, a, opt); over(() => text(s, x, y, size, b, opt)); }
+
+// ---- recurring motifs ----
+// A person: flat silhouette, no outlines. col = clothes recipe, hair recipe; face is a Yellow tint (paper in Yellow-less shots).
+function person(x, y, s, col, o = {}) {
+  const hair = o.hair || P.blue, bob = o.bob || 0, arm = o.arm ?? 0, armR = o.armR ?? 0;
+  g.save(); g.translate(x, y + bob); g.scale(s * (o.flip ? -1 : 1), s);
+  // body (rounded trapezoid)
+  g.beginPath(); g.moveTo(-70, 0); g.lineTo(-58, -200); g.quadraticCurveTo(0, -240, 58, -200); g.lineTo(70, 0); g.closePath(); fill(col);
+  // arms
+  line([[-56, -190], [-56 - 40 * Math.sin(arm), -110 - 60 * Math.cos(arm) + 60]], 30, col);
+  line([[56, -190], [56 + 40 * Math.sin(armR) + 20, -110 - 60 * Math.cos(armR) + 60]], 30, col);
+  // neck + head
+  rect(-14, -250, 28, 30, P.skin);
+  circle(0, -300, 62, P.skin);
+  // hair cap
+  g.beginPath(); g.arc(0, -306, 64, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); fill(hair);
+  if (o.glasses) { ring(-22, -296, 15, 6, P.blue); ring(26, -296, 15, 6, P.blue); line([[-7, -297], [11, -297]], 5, P.blue); }
+  if (o.moustache) poly([[-24, -268], [24, -268], [16, -258], [-16, -258]], hair);
+  // eyes (tiny blue dots) + mouth
+  circle(-20, -300, 6, P.blue); circle(22, -300, 6, P.blue);
+  if (o.mouth === 'o') circle(2, -268, 9, P.blue); else line([[-12, -268], [14, -268 + (o.smile ? 4 : 0)]], 5, P.blue);
+  g.restore();
+}
+// A coin: Yellow solid disc with a Blue tint rim (→ green rim), paper ₹-free mark (an embossed ring)
+function coin(x, y, r, o = {}) { circle(x, y, r, P.yellow); over(() => ring(x, y, r * .78, r * .12, P.blueM)); }
+// A banknote: Blue tint rectangle, paper oval window, solid band
+function note(x, y, w, h, rot = 0, c = P.blueM) { g.save(); g.translate(x, y); g.rotate(rot); rrect(-w / 2, -h / 2, w, h, 6, c); ellipse(0, 0, h * .32, h * .32, 0, P.paper); rect(-w / 2 + 12, -h / 2 + 12, w * .14, h - 24, c.map(v => Math.min(1, v * 2))); g.restore(); }
+// A speech bubble (paper knockout with a plate-coloured edge)
+function bubble(x, y, w, h, s, c = P.blue, size = 40, tail = -1) {
+  rrect(x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 28, c);
+  poly([[x + tail * w * .2, y + h / 2], [x + tail * w * .32, y + h / 2 + 46], [x + tail * w * .05, y + h / 2]], c);
+  rrect(x - w / 2, y - h / 2, w, h, 24, P.paper);
+  text(s, x, y + size * .36, size, c, { w: 700 });
+}
+// A stamp label: solid ink block with paper knockout letters
+function stamp(s, x, y, size, c = P.pink, rot = 0) {
+  const w = measure(s, size, 800, 3) + size * 1.1, h = size * 1.55;
+  g.save(); g.translate(x, y); g.rotate(rot); rrect(-w / 2, -h / 2, w, h, 10, c); text(s, 0, size * .36, size, P.paper, { w: 800, track: 3 }); g.restore();
+}
+
+// ---- persistent overlay (printed type, on the Blue plate) ----
+function overlay(t) {
+  const F = window.FILM;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
+  const hd = `ONE PAGE  ·  PSYCHOLOGY OF MONEY  ·  EP ${String(F.ep).padStart(2, '0')}/${F.total}`;
+  const hw = measure(hd, 30, 700, 3) + 56;
+  rrect(W / 2 - hw / 2, 66, hw, 60, 30, P.paper);
+  text(hd, W / 2, 107, 30, P.blue, { w: 700, track: 3 });
+  const nf = 'NOT FINANCIAL ADVICE', nw = measure(nf, 22, 600, 4) + 30;
+  rrect(W / 2 - nw / 2, 138, nw, 36, 18, P.paper);
+  text(nf, W / 2, 164, 22, P.pink, { w: 600, track: 4 });
+  // subtitle: paper knockout strip, Blue text, max 2 lines, bottom kept above y≈1720
+  const S = F.subs; let cur = null;
+  for (let i = 0; i < S.length; i++) { const t0 = S[i][0] - .1, t1 = i + 1 < S.length ? S[i + 1][0] - .12 : S[i][0] + 3.2; if (t >= t0 && t < t1) cur = S[i][1]; }
+  if (cur) {
+    const size = 46, words = cur.split(' '), lines = [''];
+    for (const w of words) { const tr = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (measure(tr, size, 600) > 900 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tr; }
+    const lh = 60, bh = lines.length * lh + 34, bw = Math.max(...lines.map(l => measure(l, size, 600))) + 64, by = 1700 - bh;
+    rrect(W / 2 - bw / 2, by, bw, bh, 10, P.paper);
+    lines.forEach((l, i) => text(l, W / 2, by + 17 + lh * i + 45, size, P.blue, { w: 600 }));
+  }
+  if (F.follow != null && t >= F.follow) {
+    const k = eo((t - F.follow) / .4), s = 'Follow @onepagebytes', pw = measure(s, 30, 700, 1) + 50;
+    g.save(); g.translate(W / 2, 1532 + (1 - k) * 30);
+    rrect(-pw / 2, -28, pw, 56, 28, P.pink); text(s, 0, 11, 30, P.paper, { w: 700, track: 1 }); g.restore();
+  }
+}
+
+// ---- page contract ----
+const out = document.getElementById('c');
+const print = makeRiso(out, W, H);
+const Q = new URLSearchParams(location.search);
+function kickOff(t, kicks) {   // registration kick: ≈10 px, decays in ~0.25 s with slight ringing
+  let k = 0; for (const kt of kicks) { const d = t - kt; if (d >= 0 && d < .6) k += Math.exp(-d / .08) * Math.cos(d * 34); }
+  return k * 11;
+}
+function renderFrame(t) {
+  const F = window.FILM, sh = F.shots.find(s => t >= s.t0 && t < s.t1) || F.shots[F.shots.length - 1];
+  clear(); g.setTransform(1, 0, 0, 1, 0, 0);
+  sh.draw(t, t - sh.t0, sh);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
+  overlay(t);
+  const base = sh.off || [[0, 0], [3, -2], [-3, 2]], kk = kickOff(t, F.kicks || []);
+  const dr = sh.drift ? sh.drift(t) : 0;
+  const off = base.map((o, i) => [o[0] + kk * [0, 1, -1][i] + dr * [0, .8, -1][i], o[1] + kk * [0, -.6, .5][i] + dr * [0, -.4, .3][i]]);
+  const si = F.shots.indexOf(sh);
+  print(plate, { seed: Math.floor(t * 12), sheet: si * 1.7 + 1, off, gate: sh.gate ? sh.gate(t) : [1, 1, 1], sweep: sh.sweep ? sh.sweep(t) : undefined, period: 7 });
+}
+new Promise(r => (document.readyState === 'complete' ? r() : window.addEventListener('load', r))).then(() => document.fonts.load(`700 40px ${FONT}`)).then(() => Promise.all([document.fonts.load(`600 40px ${FONT}`), document.fonts.load(`800 40px ${FONT}`), document.fonts.load(`900 40px ${FONT}`)])).then(() => {
+  const F = window.FILM;
+  window.DUR = F.dur; window.EV = F.ev || [];
+  window.render = t => renderFrame(t);
+  window.TEXTS = t => { window.__TXT = []; renderFrame(t); const o = window.__TXT; window.__TXT = null; return o; };
+  renderFrame(Q.has('t') ? +Q.get('t') : 0);
+  window.READY = true;
+});
+</script>
+<script src="film.js"></script>
+</body></html>
