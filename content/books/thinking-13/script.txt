@@ -1,0 +1,11 @@
+एक आदमी, shy, quiet, हर चीज़ order में रखता है, details का पक्का। बताओ, ये librarian होगा, या farmer?
+---
+Daniel Kahneman की book, Thinking, Fast and Slow, में ये Steve वाला सवाल है। दिमाग description देखता है, और भूल जाता है कि ऐसे लोग होते कितने हैं। America में हर male librarian पर, बीस से ज़्यादा male farmers हैं। तो shy farmers भी, librarians से कहीं ज़्यादा होंगे।
+---
+Train में suit और laptop वाला आदमी दिखा, तो लगा, पक्का CEO है। पर train में CEO कितने होते हैं, और office जाने वाले बाकी लोग कितने?
+---
+लोग सोचते हैं, अच्छी description से पता चल जाता है कि कोई कौन है। पर सच ये है, पहले गिनती, फिर कहानी। एक study में लोगों को बताया गया, group में सत्तर percent engineers हैं, या सत्तर percent lawyers। फिर भी उनके guess लगभग same रहे।
+---
+तो आज एक काम करो। किसी के बारे में guess से पहले पूछो, ऐसे लोग होते कितने हैं? वहाँ से शुरू करो, फिर story से थोड़ा ही बदलो।
+---
+पहले गिनती, फिर कहानी। Comment में बताओ: तुमने पहले क्या सोचा, librarian या farmer?
