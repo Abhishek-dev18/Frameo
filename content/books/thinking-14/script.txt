@@ -1,0 +1,11 @@
+पिछले match में दो सौ runs, पूरे group में तारीफ़। अगले match में सिर्फ़ बारह runs। सब बोले, नज़र लग गई। सच में?
+---
+Daniel Kahneman की book, Thinking, Fast and Slow, इसे कहती है regression to the mean। हर result में skill भी है, और luck भी। बहुत अच्छे दिन luck भी साथ था। अगली बार luck normal, तो result average की तरफ़ लौट आता है।
+---
+Test में बच्चे के marks कम आए, papa ने डाँटा। अगले test में marks बढ़ गए। Papa बोले, देखा, डाँट काम करती है।
+---
+लोग सोचते हैं, डाँट से सुधरता है, तारीफ़ से बिगड़ता है। पर सच ये है, बहुत बुरे result के बाद, अगला वैसे भी बेहतर आता है। Israeli Air Force के एक instructor ने भी यही सोचा था। Kahneman ने समझाया, ये बस average की तरफ़ लौटना है।
+---
+तो आज एक काम करो। एक बहुत अच्छे या बहुत बुरे दिन से फ़ैसला मत करो। पिछले पाँच बार का average देखो।
+---
+नज़र नहीं, बस average। Comment में बताओ: तुम्हें क्या लगता है, नज़र या luck?
