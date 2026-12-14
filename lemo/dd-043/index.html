@@ -1,0 +1,389 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 043 · Two DVLs</title>
+<style>
+@font-face{font-family:'Inter';src:url(fonts/Inter.ttf);font-weight:100 900;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Debug Diaries #043 "Two DVLs" (Series, FAMOUS tier) — NATS UK air traffic control failure, bank-holiday Mon 28 Aug 2023.
+// Bug type: AMBIGUOUS IDENTIFIER + FAIL-STOP ON ONE BAD INPUT + NON-DIVERSE BACKUP. A French Bee flight plan (Los Angeles →
+// Paris Orly) reached NATS at 08:32; FPRSA-R (extracts the UK part of each plan) met two different waypoints both named
+// "DVL" (Devils Lake, USA / Deauville, France), couldn't build a valid UK segment, and went into fail-safe; the backup ran
+// the same logic and stopped too. ~1,500+ flights cancelled on the day, 700,000+ passengers affected. On-call engineer
+// ~1.5 h to reach site for the restart. Fix: plan removed, restart, supplier software change.
+// Style: Lemo-Opuscar transit-map (portrait, top-view 2D camera). Map geometry and the other waypoints are illustrative.
+// Sources: NATS "NATS report into air traffic control incident details root cause and solution implemented" (Sep 2023);
+// UK CAA independent review (CAP2993, Nov 2024) + interim report (Mar 2024); FlightGlobal; The Independent.
+const W = 1080, H = 1920, DUR = 88.4;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const F = "'Inter',sans-serif";
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const eio = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const eo = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const hash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+const PAPER = '#F2EEE5', INK = '#1B1C1E', GREY = '#4A4740', RED = '#E3002B', GOOD = '#00985F', ORANGE = '#F08A00', TEAL = '#00A3A6', NAVY = '#24346E', TABLE = '#1B1918', WATER = '#BCD6EA', WEDGE = '#8FB5D6', WLAB = '#5F88AD';
+
+// ---------------- subtitles (tighten.py phrase starts) ----------------
+const SUB = [
+  [0.06, 'Bank holiday morning.'], [1.56, "You're at the airport, bag ready…"], [3.95, '…and the board: cancelled, cancelled…'], [6.56, 'All across the UK.'], [7.70, 'So what happened?'],
+  [8.78, '28 August 2023.'], [9.99, "The UK's air traffic control,"], [11.21, 'NATS, suddenly stumbled.'], [12.91, '1,500+ flights cancelled,'], [15.10, '700,000+ passengers hit.'], [17.24, 'And the cause?'], [19.60, 'Just one flight plan.'],
+  [21.74, "Let's follow that flight plan."], [23.87, 'A French Bee flight,'], [25.09, 'Los Angeles to Paris.'], [26.59, 'At about 8:30 in the morning'], [28.45, 'its plan reached NATS from Eurocontrol.'],
+  [30.72, 'There, a program called FPRSA'], [32.95, 'cuts out the UK part of every plan'], [35.75, 'and sends it on to the controllers.'], [37.27, 'Points on the route are waypoints,'], [39.55, 'each with a short code.'],
+  [41.12, 'And right here, everything stopped.'], [42.35, 'Primary down… and in seconds, backup down too.'], [45.05, 'First fear: a cyber attack?'], [45.83, 'NATS said clearly: no.'], [46.77, 'The hardware was fine too.'],
+  [48.52, 'The backup ran the same code,'], [49.71, 'so it fell on the same plan, the same way.'],
+  [53.18, 'The real cause?'], [54.09, 'Two different places in the plan had one code: DVL.'], [57.63, 'Devils Lake in the USA,'], [60.06, 'and Deauville in France.'], [60.92, 'The software grabbed the wrong DVL,'],
+  [63.13, "the UK part couldn't be built,"], [64.83, 'so, for safety, it shut itself down.'], [67.16, 'Twist: the on-call engineer was at home,'], [69.51, '90 minutes to get there.'],
+  [70.85, 'Fix:'], [71.63, 'that plan removed,'], [72.72, 'system restarted,'], [73.96, 'software updated.'],
+  [75.36, 'Lesson:'], [76.30, "Don't stop the whole system for one bad input."], [79.46, 'Set it aside, let the rest run.'], [81.59, 'And a backup running the same code'], [83.47, "isn't a backup. It's a copy."], [85.65, 'Follow Debug Diaries.'],
+];
+const P = { p2: 8.78, p3: 21.74, p4: 41.12, p5: 53.18, p6: 75.36 };
+const EV = [];
+const ev = (t, type, extra) => EV.push(Object.assign({ t: +t.toFixed(3), type }, extra || {}));
+
+// ---------------- network (world px; G = 100) ----------------
+const ST = {
+  lax: [170, 1440], w1: [170, 1240], dvl1: [300, 1110], w2: [300, 960], uke: [480, 780], ukx: [720, 640], dvl2: [820, 540], ory: [940, 420],
+  euro: [560, 1450], fpr: [760, 1300], atc: [940, 1160],
+};
+const pt = id => [ST[id][0], ST[id][1]];
+function route(a, b, diagFirst) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.abs(dx), Math.abs(dy));
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  if (diagFirst) { const m = [a[0] + sx * d, a[1] + sy * d]; return [a, m, b]; }
+  const m = Math.abs(dx) > Math.abs(dy) ? [b[0] - sx * d, a[1]] : [a[0], b[1] - sy * d];
+  return [a, m, b];
+}
+function poly(pts) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, L, len: L[L.length - 1] }; }
+function sub(p, len) {
+  const out = [p.pts[0]]; if (len <= 0) return out;
+  for (let i = 1; i < p.pts.length; i++) {
+    if (p.L[i] <= len) out.push(p.pts[i]);
+    else { const k = (len - p.L[i - 1]) / (p.L[i] - p.L[i - 1]); out.push([lerp(p.pts[i - 1][0], p.pts[i][0], k), lerp(p.pts[i - 1][1], p.pts[i][1], k)]); break; }
+  }
+  return out;
+}
+const at = (p, len) => { const s = sub(p, clamp(len, 0, p.len)); return s[s.length - 1]; };
+function stroke(pts, col, w, dash) {
+  if (pts.length < 2) return;
+  g.save(); g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; if (dash) g.setLineDash(dash);
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) g.arcTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 30);
+  g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); g.stroke(); g.restore();
+}
+function chain(ids) { const out = [pt(ids[0])]; for (let i = 1; i < ids.length; i++) { const a = pt(ids[i - 1]), b = pt(ids[i]); if (a[0] === b[0] || a[1] === b[1] || Math.abs(a[0] - b[0]) === Math.abs(a[1] - b[1])) out.push(b); else out.push(...route(a, b, true).slice(1)); } return poly(out); }
+// the flight (orange): LAX → w1 → DVL (USA) → w2 → Atlantic → UK entry → UK exit → DVL (France) → ORY
+const RIDS = ['lax', 'w1', 'dvl1', 'w2', 'uke', 'ukx', 'dvl2', 'ory'];
+const FLT = chain(RIDS);
+const passLen = id => { let best = 0, bd = 1e9; for (let s = 0; s <= FLT.len; s += 2) { const p = at(FLT, s); const d = Math.hypot(p[0] - ST[id][0], p[1] - ST[id][1]); if (d < bd) { bd = d; best = s; } } return best; };
+const PL = {}; RIDS.forEach(id => PL[id] = passLen(id));
+// the plan's pipeline (teal): Eurocontrol → FPRSA → controllers
+const PIPE1 = poly(route(pt('euro'), pt('fpr'), true)), PIPE2 = poly(route(pt('fpr'), pt('atc'), true));
+// the wrong search (red dashed): from UK exit back to the USA's DVL
+const WRONG = poly([pt('ukx'), [600, 640], [480, 760], ...route([480, 760], pt('dvl1'), true).slice(1)]);
+
+// ---------------- timing ----------------
+const T = {
+  board: 0.2, c1: 1.9, c2: 3.0, c3: 4.0, c4: 5.0, c5: 5.9, all: 6.56, q: 7.7,
+  pull: 8.5, date: 8.78, canc: 12.91, pax: 15.1, plan: 19.6,
+  ride0: 21.9, bee: 23.87, ride1: 28.2, time: 28.45, pipe0: 28.6, fall: 30.4, pipe1: 33.0, atc: 35.75, wpt: 37.27, codes: 39.55,
+  stopx: 41.12, prim: 42.35, bak: 43.9, cyber: 45.05, no: 45.83, hw: 46.77, same: 48.52, same2: 49.71,
+  cause: 53.18, dvl: 54.09, usa: 57.63, fra: 60.06, wrong: 60.92, nouk: 63.13, shut: 64.83, twist: 67.16, mins: 69.51,
+  fix: 70.85, rem: 71.63, rst: 72.72, upd: 73.96, lesson: 75.36, l1: 76.3, l2: 79.46, l3: 81.59, l4: 83.47, follow: 85.65,
+};
+
+// ---------------- camera keys [t, cx, cy, z] ----------------
+const CK = [
+  [0, 760, 1120, 1.55], [6.2, 760, 1130, 1.45], [8.9, 540, 875, 1.0], [19.0, 540, 875, 1.0], [20.6, 760, 1080, 1.3],
+  [21.8, 300, 1330, 1.35], [24.5, 280, 1100, 1.3], [26.5, 480, 800, 1.25], [28.3, 800, 560, 1.25],
+  [29.4, 740, 1300, 1.45], [33.6, 780, 1260, 1.4], [37.0, 540, 875, 1.0], [41.0, 540, 875, 1.0],
+  [41.8, 760, 1260, 1.45], [44.4, 760, 1240, 1.4], [45.4, 600, 1150, 1.1], [52.4, 600, 1150, 1.1], [53.6, 540, 840, 1.02],
+  [56.6, 540, 840, 1.04], [60.4, 540, 840, 1.04], [66.4, 540, 875, 1.0], [67.6, 560, 1100, 1.02], [70.4, 560, 1100, 1.02],
+  [71.6, 560, 1150, 1.02], [74.8, 560, 1100, 1.0], [75.8, 540, 875, 1.0], [88.4, 540, 875, 1.0],
+];
+function cam(t) {
+  let i = 0; while (i < CK.length - 2 && t >= CK[i + 1][0]) i++;
+  const a = CK[i], b = CK[i + 1], k = eio(seg(t, a[0], b[0]));
+  return { x: lerp(a[1], b[1], k), y: lerp(a[2], b[2], k), z: lerp(a[3], b[3], k) };
+}
+
+// ---------------- paper texture (deterministic) ----------------
+const SX0 = 40, SY0 = 230, SX1 = 1040, SY1 = 1520;
+const paper = document.createElement('canvas'); paper.width = 1000; paper.height = 1290;
+(() => {
+  const p = paper.getContext('2d'), im = p.createImageData(1000, 1290), d = im.data;
+  for (let y = 0; y < 1290; y++) for (let x = 0; x < 1000; x++) {
+    const cloud = (hash(x >> 5, y >> 5) + hash((x >> 5) + 1, y >> 5) + hash(x >> 5, (y >> 5) + 1)) / 3;
+    let v = 1 + (cloud - .5) * .05 + (hash(x, y) - .5) * .035 + (x + y) / 2290 * -.05 + .02;
+    if (hash(x * 3 + 1, y >> 2) > .996) v -= .03;
+    const o = (y * 1000 + x) * 4; d[o] = 242 * v; d[o + 1] = 238 * v; d[o + 2] = 229 * v; d[o + 3] = 255;
+  }
+  p.putImageData(im, 0, 0);
+})();
+
+// ---------------- drawing helpers ----------------
+function text(s, x, y, size, col, weight, align, halo) {
+  g.font = `${weight || 600} ${size}px ${F}`; g.textAlign = align || 'left'; g.textBaseline = 'middle';
+  if (halo !== false) { g.lineJoin = 'round'; g.strokeStyle = 'rgba(242,238,229,.92)'; g.lineWidth = size * 0.28; g.strokeText(s, x, y); }
+  g.fillStyle = col; g.fillText(s, x, y);
+}
+function stop(x, y, col, k, r) { if (k <= 0) return; r = r || 9; const s = 0.6 + 0.4 * back(clamp(k, 0, 1)); g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.lineWidth = r * .55; g.strokeStyle = col; g.stroke(); g.restore(); }
+function ringFx(x, y, col, k, r0, r1) { if (k <= 0 || k >= 1) return; g.save(); g.globalAlpha = 1 - k; g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.arc(x, y, lerp(r0, r1, eo(k)), 0, 7); g.stroke(); g.restore(); }
+function tip(x, y, col) { const gr = g.createRadialGradient(x, y, 0, x, y, 80); gr.addColorStop(0, col + '73'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 80, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke(); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function block(x, y, w, h, a) { if (a <= 0) return; g.save(); g.globalAlpha = a; g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 18; g.shadowOffsetY = 4; g.fillStyle = PAPER; rrect(x, y, w, h, 6); g.fill(); g.restore(); }
+function callout(x, y, bar, big, small, a, strike, size) {
+  if (a <= 0) return; size = size || 40; g.save(); g.globalAlpha = Math.min(1, a * 1.4);
+  const wipe = eo(clamp(a, 0, 1)); g.beginPath(); g.rect(x - 10, y - 40, 640 * wipe + 10, 120); g.clip();
+  g.fillStyle = bar; g.fillRect(x, y - 30, 10, 84);
+  text(big, x + 24, y, size, INK, 800); if (small) text(small, x + 24, y + 38, 24, GREY, 600);
+  if (strike > 0) { g.font = `800 ${size}px ${F}`; const w = g.measureText(big).width; g.strokeStyle = RED; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 18, y + 2); g.lineTo(x + 30 + w * eo(strike), y + 2); g.stroke(); }
+  g.restore();
+}
+function stamp(x, y, s, col, k, rot, sz) { if (k <= 0) return; sz = sz || 34; const sc = lerp(2.2, 1, eo(clamp(k / .25, 0, 1))); g.save(); g.translate(x, y); g.rotate(rot || -0.12); g.scale(sc, sc); g.globalAlpha = clamp(k / .15, 0, 1) * .92;
+  g.font = `900 ${sz}px ${F}`; const w = g.measureText(s).width + 36; g.strokeStyle = col; g.lineWidth = 5; rrect(-w / 2, -sz * .9, w, sz * 1.8, 8); g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 2); g.restore(); }
+
+// ---------------- the sheet ----------------
+function drawSheet(t) {
+  g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = PAPER; g.fillRect(SX0, SY0, SX1 - SX0, SY1 - SY0); g.restore();
+  g.drawImage(paper, SX0, SY0);
+  // Atlantic: an octilinear water area
+  g.save(); g.beginPath(); g.moveTo(SX0, 820); g.lineTo(330, 820); g.lineTo(420, 730); g.lineTo(420, 700); g.lineTo(SX0, 700); g.closePath();
+  g.fillStyle = WATER; g.fill(); g.strokeStyle = WEDGE; g.lineWidth = 3; g.stroke(); g.restore();
+  g.save(); g.beginPath(); g.moveTo(SX0, 1000); g.lineTo(220, 1000); g.lineTo(420, 800); g.lineTo(420, 900); g.lineTo(330, 1000); g.restore();
+  text('ATLANTIC', 70, 760, 22, WLAB, 800, 'left', false);
+  // UK airspace panel
+  const ua = seg(t, T.ride0 + 2.5, T.ride0 + 3.2);
+  g.save(); g.globalAlpha = .4 + .6 * ua; g.strokeStyle = 'rgba(36,52,110,.6)'; g.setLineDash([14, 10]); g.lineWidth = 3; rrect(440, 590, 340, 240, 24); g.stroke(); g.restore();
+  text('UK AIRSPACE · NATS', 458, 612, 20, NAVY, 800);
+  // cartouche (title printed on the map)
+  g.fillStyle = INK; g.fillRect(80, 270, 10, 118);
+  text('TWO DVLs', 106, 298, 46, INK, 900, 'left', false);
+  text('NATS · UK air traffic control', 106, 342, 26, INK, 700, 'left', false);
+  text('28 Aug 2023 · unofficial explainer · map illustrative', 106, 374, 18, GREY, 600, 'left', false);
+}
+
+function drawBoard(t) { // printed departures board (hook)
+  const a = seg(t, T.board, T.board + .6) * (1 - seg(t, T.plan - .6, T.plan));
+  if (a <= 0) return;
+  block(560, 960, 450, 300, a * .97); g.save(); g.globalAlpha = a;
+  text('DEPARTURES', 584, 992, 24, INK, 900, 'left', false); g.fillStyle = INK; g.fillRect(584, 1010, 400, 3);
+  const rows = [['09:05', T.c1], ['09:20', T.c2], ['09:40', T.c3], ['10:10', T.c4], ['10:35', T.c5]];
+  rows.forEach(([hh, c], i) => { const y = 1042 + i * 44; text(hh, 584, y, 26, INK, 800, 'left', false); text('flight ' + (i + 1), 680, y, 24, GREY, 700, 'left', false);
+    const k = seg(t, c, c + .25); if (k > 0) { g.save(); g.globalAlpha = a * k; text('CANCELLED', 990, y, 24, RED, 900, 'right', false); g.restore(); } else text('on time', 990, y, 22, GOOD, 700, 'right', false); });
+  text('times illustrative', 584, 1246, 16, GREY, 600, 'left', false);
+  g.restore();
+  if (t > T.all) stamp(785, 1310, 'ALL OF THE UK', RED, seg(t, T.all, T.all + .6) * a, -0.08, 30);
+}
+
+function fltState(t) { // length + colour of the flight line
+  if (t < T.ride0) return { len: 0 };
+  if (t < T.ride1) { const L = FLT.len * eio(seg(t, T.ride0, T.ride1)); return { len: L, col: ORANGE, tip: at(FLT, L) }; }
+  return { len: FLT.len, col: ORANGE };
+}
+function pipeState(t) {
+  const k1 = seg(t, T.pipe0, T.fall), k2 = seg(t, T.fall + .9, T.atc);
+  const broken = t >= T.prim && t < T.rst, green = t >= T.rst;
+  return { k1, k2, broken, green, gk: seg(t, T.rst, T.rst + 1.4) };
+}
+function drawNetwork(t) {
+  // flight line
+  const f = fltState(t);
+  if (f.len > 0) stroke(sub(FLT, f.len), f.col, 15);
+  // pipeline
+  const p = pipeState(t);
+  if (!p.green) {
+    if (p.k1 > 0) stroke(sub(PIPE1, PIPE1.len * p.k1), TEAL, 13);
+    if (p.k2 > 0) { if (p.broken) { const drain = 1 - .7 * seg(t, T.prim, T.prim + 1.6); stroke(sub(PIPE2, PIPE2.len * drain), RED, 13, [16, 12]); } else stroke(sub(PIPE2, PIPE2.len * p.k2), TEAL, 13); }
+  } else { stroke(PIPE1.pts, GOOD, 13); stroke(sub(PIPE2, PIPE2.len * p.gk), GOOD, 13); }
+  // wrong search (red dashed tip)
+  const wk = seg(t, T.wrong, T.wrong + 1.8);
+  if (wk > 0 && t < T.fix) { stroke(sub(WRONG, WRONG.len * eio(wk)), RED, 9, [18, 12]); if (wk < 1) tip(...at(WRONG, WRONG.len * eio(wk)), RED); }
+  // stops on the flight line
+  RIDS.forEach(id => { const k = f.len >= PL[id] ? seg(t, T.ride0 + (T.ride1 - T.ride0) * 0, T.ride1 + 99) : 0; if (f.len >= PL[id] - 1) {
+    const big = id === 'lax' || id === 'ory'; stop(ST[id][0], ST[id][1], ORANGE, 1, big ? 14 : (id.startsWith('dvl') ? 12 : 9)); } });
+  // pipeline stops
+  if (p.k1 > 0) stop(ST.euro[0], ST.euro[1], TEAL, seg(t, T.pipe0, T.pipe0 + .3), 13);
+  if (p.k2 >= 1 || p.green) stop(ST.atc[0], ST.atc[1], p.broken ? RED : (p.green ? GOOD : TEAL), 1, 13);
+  // FPRSA capsule falls (interchange move)
+  const fk = seg(t, T.fall, T.fall + 0.45);
+  if (fk > 0) {
+    const sc = lerp(3.4, 1, eo(fk)), cx = ST.fpr[0], cy = ST.fpr[1];
+    const rim = p.green ? GOOD : (t >= T.prim ? RED : INK);
+    g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = clamp(fk * 3, 0, 1);
+    g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 20 * (1 - fk) + 6; g.shadowOffsetY = 18 * (1 - fk) + 3;
+    g.fillStyle = '#fff'; rrect(-110, -32, 220, 64, 32); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 7; g.strokeStyle = rim; g.stroke();
+    [[-62, 0, T.prim], [62, 0, T.bak]].forEach(([x, y, dt]) => { const dead = t >= dt && !p.green; g.fillStyle = dead ? '#fff' : (p.green ? GOOD : TEAL); g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill();
+      if (dead) { g.strokeStyle = RED; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 9, y - 9); g.lineTo(x + 9, y + 9); g.moveTo(x + 9, y - 9); g.lineTo(x - 9, y + 9); g.stroke(); } });
+    g.restore();
+    ringFx(cx, cy, INK, seg(t, T.fall + .45, T.fall + 1.35), 40, 260); ringFx(cx, cy, TEAL, seg(t, T.fall + .55, T.fall + 1.45), 40, 200);
+    if (fk >= 1) {
+      text('FPRSA', cx, cy - 62, 30, INK, 900, 'center');
+      text('primary', cx - 62, cy + 54, 20, t >= T.prim && !p.green ? RED : GREY, 700, 'center'); text('backup', cx + 62, cy + 54, 20, t >= T.bak && !p.green ? RED : GREY, 700, 'center');
+      if (t > T.pipe1 - .5 && t < T.prim) text('cuts out the UK part', cx, cy + 92, 20, TEAL, 700, 'center');
+    }
+    if (t > T.prim && t < T.prim + 1) ringFx(cx - 62, cy, RED, seg(t, T.prim, T.prim + 1), 16, 90);
+    if (t > T.bak && t < T.bak + 1) ringFx(cx + 62, cy, RED, seg(t, T.bak, T.bak + 1), 16, 90);
+  }
+  // labels
+  if (t > T.ride0) text('LOS ANGELES', ST.lax[0] + 26, ST.lax[1], 26, INK, 800);
+  if (f.len >= PL.ory - 1) { text('PARIS', ST.ory[0] - 24, ST.ory[1] - 40, 26, INK, 800, 'right'); text('Orly', ST.ory[0] - 24, ST.ory[1] - 10, 20, GREY, 600, 'right'); }
+  if (p.k1 > 0) { text('EUROCONTROL', ST.euro[0] - 24, ST.euro[1] + 2, 22, INK, 800, 'right'); text('plan sender', ST.euro[0] - 24, ST.euro[1] + 30, 18, GREY, 600, 'right'); }
+  if (p.k2 >= 1 || p.green) { text('CONTROLLERS', ST.atc[0] + 10, ST.atc[1] - 40, 22, INK, 800, 'right'); }
+  // waypoint codes (only the two that matter; others are unnamed ticks)
+  const cA = seg(t, T.codes, T.codes + .5);
+  if (cA > 0) { g.save(); g.globalAlpha = cA;
+    const hl = t >= T.dvl && t < T.fix; const lc = hl ? RED : INK;
+    text('DVL', ST.dvl1[0] + 26, ST.dvl1[1] - 4, hl ? 36 : 28, lc, 900); text('DVL', ST.dvl2[0] - 24, ST.dvl2[1] - 4, hl ? 36 : 28, lc, 900, 'right');
+    if (t > T.usa) { const k = seg(t, T.usa, T.usa + .5); g.globalAlpha = cA * k; text('Devils Lake, USA', ST.dvl1[0] + 26, ST.dvl1[1] + 34, 24, GREY, 700); }
+    if (t > T.fra) { const k = seg(t, T.fra, T.fra + .5); g.globalAlpha = cA * k; text('Deauville, France', ST.dvl2[0] - 24, ST.dvl2[1] + 34, 24, GREY, 700, 'right'); }
+    g.restore();
+    if (t > T.dvl && t < T.fix) { const pu = ((t - T.dvl) % 1.2) / 1.2; ringFx(ST.dvl1[0], ST.dvl1[1], RED, pu, 16, 80); ringFx(ST.dvl2[0], ST.dvl2[1], RED, pu, 16, 80); }
+  }
+  if (t > T.wpt && t < T.codes + 2.5) { const k = seg(t, T.wpt, T.wpt + .4) * (1 - seg(t, T.codes + 2, T.codes + 2.5)); g.save(); g.globalAlpha = k;
+    ['w1', 'w2', 'uke', 'ukx'].forEach(id => ringFx(ST[id][0], ST[id][1], ORANGE, ((t - T.wpt) % 1) , 12, 50)); g.restore();
+    text('waypoints', 470, 880, 26, ORANGE, 800); }
+  // pen tip
+  if (f.tip) tip(f.tip[0], f.tip[1], ORANGE);
+  const pk = p.k1 > 0 && p.k1 < 1 ? at(PIPE1, PIPE1.len * p.k1) : (p.k2 > 0 && p.k2 < 1 && !p.broken ? at(PIPE2, PIPE2.len * p.k2) : null);
+  if (pk) tip(pk[0], pk[1], TEAL);
+  if (p.green && p.gk < 1) tip(...at(PIPE2, PIPE2.len * p.gk), GOOD);
+}
+
+// ---------------- annotations on the sheet ----------------
+function planSlip(x, y, a, removed) {
+  block(x, y, 330, 150, a); g.save(); g.globalAlpha = a; g.fillStyle = ORANGE; g.fillRect(x, y, 10, 150);
+  text('FLIGHT PLAN', x + 26, y + 30, 24, INK, 900, 'left', false);
+  text('LAX → ORY', x + 26, y + 70, 34, INK, 900, 'left', false);
+  text('via … DVL … DVL …', x + 26, y + 112, 22, GREY, 700, 'left', false); g.restore();
+  if (removed > 0) stamp(x + 200, y + 150, 'REMOVED', GOOD, removed, -0.1, 30);
+}
+function drawAnnotations(t) {
+  // one flight plan slip (end of p2) then sits near Eurocontrol
+  const sa = seg(t, T.plan, T.plan + .5) * (1 - seg(t, T.ride0 + .3, T.ride0 + .8));
+  if (sa > 0) planSlip(600, 1000, sa, 0);
+  // French Bee bullet
+  const ba = seg(t, T.bee, T.bee + .5) * (1 - seg(t, T.stopx - .3, T.stopx));
+  if (ba > 0) { g.save(); g.globalAlpha = ba; g.fillStyle = ORANGE; rrect(90, 1150, 46, 46, 12); g.fill(); text('FB', 113, 1174, 20, '#fff', 900, 'center', false);
+    text('French Bee', 92, 1222, 22, INK, 800, 'left'); g.restore(); }
+  // wrong guesses
+  const gx = 120, ga = 1 - seg(t, P.p5 - .4, P.p5);
+  if (t > T.cyber && ga > 0) { block(gx - 20, 900, 480, 280, ga * .96);
+    callout(gx, 940, RED, 'CYBER ATTACK?', 'NATS: no', seg(t, T.cyber, T.cyber + .5) * ga, seg(t, T.no + .3, T.no + .8), 36);
+    callout(gx, 1020, RED, 'HARDWARE?', 'it was fine', seg(t, T.hw, T.hw + .5) * ga, seg(t, T.hw + 1.0, T.hw + 1.5), 36);
+    callout(gx, 1100, RED, 'BACKUP = SAME CODE', 'same plan, same fall', seg(t, T.same, T.same + .5) * ga, 0, 32); }
+  if (t > T.prim + .3 && t < T.cause) stamp(760, 1420, 'FAIL-SAFE: STOPPED', RED, seg(t, T.prim + .3, T.prim + .9), 0.06, 28);
+  // root-cause block
+  const ra = seg(t, T.nouk, T.nouk + .5) * (1 - seg(t, T.twist - .3, T.twist));
+  if (ra > 0) { block(480, 940, 520, 150, ra); g.save(); g.globalAlpha = ra; g.fillStyle = RED; g.fillRect(500, 960, 10, 110);
+    text('UK part = ?', 530, 988, 36, RED, 900, 'left', false); text("can't build it → stop everything", 530, 1042, 24, INK, 700, 'left', false); g.restore(); }
+  if (t > T.shut && t < T.fix) stamp(760, 1420, 'SHUT ITSELF DOWN', RED, seg(t, T.shut, T.shut + .6), -0.05, 28);
+  // twist panel
+  const ta = seg(t, T.twist, T.twist + .5) * (1 - seg(t, T.fix - .3, T.fix));
+  if (ta > 0) { block(480, 920, 540, 200, ta); g.save(); g.globalAlpha = ta;
+    text('TWIST', 504, 954, 26, RED, 900, 'left', false);
+    text('on-call engineer: at home', 504, 1006, 32, INK, 800, 'left', false);
+    text('full restart had to be on site', 504, 1056, 24, GREY, 700, 'left', false); g.restore(); }
+  // fix: slip removed + callouts
+  const fa = seg(t, T.fix, T.fix + .5) * (1 - seg(t, T.lesson - .3, T.lesson));
+  if (fa > 0) { planSlip(110, 1010, fa, seg(t, T.rem, T.rem + .6));
+    block(500, 1010, 520, 180, fa);
+    callout(520, 1046, GOOD, 'RESTART', 'primary + backup', seg(t, T.rst, T.rst + .5) * fa, 0, 34);
+    callout(520, 1126, GOOD, 'SOFTWARE UPDATE', 'by the supplier', seg(t, T.upd, T.upd + .5) * fa, 0, 34); }
+  // lesson + end card
+  const va = seg(t, T.lesson, T.lesson + .6);
+  if (va > 0) { g.save(); g.globalAlpha = .62 * va; g.fillStyle = PAPER; g.fillRect(SX0, 430, SX1 - SX0, 1090); g.restore();
+    block(90, 520, 900, 560, va); g.save(); g.globalAlpha = va; g.fillStyle = GOOD; g.fillRect(120, 560, 12, 480);
+    text('LESSON', 156, 584, 28, GOOD, 900, 'left', false);
+    g.globalAlpha = va * seg(t, T.l1, T.l1 + .4); text('One bad input?', 156, 650, 54, INK, 900, 'left', false); text("Don't stop everything.", 156, 716, 54, INK, 900, 'left', false);
+    g.globalAlpha = va * seg(t, T.l2, T.l2 + .4); text('Set it aside. Let the rest fly.', 156, 790, 40, GOOD, 900, 'left', false);
+    g.globalAlpha = va * seg(t, T.l3, T.l3 + .4); text('Backup on the same code', 156, 880, 44, INK, 900, 'left', false);
+    g.globalAlpha = va * seg(t, T.l4, T.l4 + .4); text('= a copy, not a backup.', 156, 946, 50, RED, 900, 'left', false); g.restore(); }
+  const ea = seg(t, T.follow, T.follow + .6);
+  if (ea > 0) { block(90, 1120, 900, 170, ea); g.save(); g.globalAlpha = ea; g.fillStyle = INK; g.fillRect(120, 1148, 12, 114);
+    text('Follow Debug Diaries', 156, 1180, 50, INK, 900, 'left', false); text('@debugdiaries.io · one real bug a day', 156, 1238, 28, GREY, 700, 'left', false); g.restore(); }
+}
+
+// ---------------- screen space: tag, counter, progress line, subtitles ----------------
+const ROWS = [
+  { a: T.date - .3, b: T.canc - .2, lab: 'DATE', val: '28·08·2023', unit: '' },
+  { a: T.canc - .2, b: T.pax - .2, lab: 'CANCELLED', val: '1500+', unit: 'FLT' },
+  { a: T.pax - .2, b: T.plan + 1.5, lab: 'PASSENGERS', val: '700000+', unit: '' },
+  { a: T.time - .2, b: T.stopx, lab: 'PLAN ARRIVES', val: '08:32', unit: 'BST' },
+  { a: T.mins - .2, b: T.fix, lab: 'TO SITE', val: '90', unit: 'MIN' },
+];
+function counter(t) {
+  const row = ROWS.find(r => t >= r.a && t < r.b); if (!row) return;
+  const land = row.a + .5, val = row.val, unit = row.unit, lab = row.lab;
+  const x = 36, y = 40, w = 600, h = 110;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = '#23211F'; rrect(x, y, w, h, 14); g.fill(); g.restore();
+  g.fillStyle = '#5a554e'; [[x + 14, y + 14], [x + w - 14, y + 14], [x + 14, y + h - 14], [x + w - 14, y + h - 14]].forEach(([a, b]) => { g.beginPath(); g.arc(a, b, 5, 0, 7); g.fill(); });
+  const k = seg(t, land, land + .5); const cw = val.length > 8 ? 32 : 40, chars = val.split(''), x0 = x + w - 34 - (unit ? 70 : 0) - chars.length * (cw + 4);
+  text(lab, x + 34, y + h / 2, lab.length > 10 ? 20 : 24, '#E9E3D6', 800, 'left', false);
+  chars.forEach((c, i) => { const cx = x0 + i * (cw + 4); g.fillStyle = '#EFE7D4'; rrect(cx, y + 24, cw, 62, 6); g.fill();
+    if (k < 1 && /\d/.test(c)) { g.save(); g.beginPath(); g.rect(cx, y + 24, cw, 62); g.clip(); g.globalAlpha = .5; const off = (1 - eo(k)) * 300 + i * 20;
+      for (let q = -2; q <= 2; q++) text(String((+c + q + Math.floor(off / 62) + 10) % 10), cx + cw / 2, y + 55 + q * 62 + (off % 62), cw > 34 ? 44 : 36, INK, 900, 'center', false); g.restore(); }
+    else text(c, cx + cw / 2, y + 57, cw > 34 ? 44 : 36, INK, 900, 'center', false); });
+  if (unit) text(unit, x + w - 30, y + h / 2, 24, '#E9E3D6', 800, 'right', false);
+}
+const STEPS = [['IMPACT', 0], ['INVESTIGATE', 21.74], ['CLUE', 54.09], ['ROOT CAUSE', 60.92], ['FIX', 70.85]];
+function progress(t) {
+  const y = 1842, x0 = 110, x1 = 970, n = STEPS.length, dx = (x1 - x0) / (n - 1);
+  let cur = 0; STEPS.forEach((s, i) => { if (t >= s[1]) cur = i; });
+  const frac = Math.min(1, seg(t, STEPS[cur][1], STEPS[cur][1] + 1.0));
+  g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(242,238,229,.25)'; g.lineWidth = 10; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+  const col = t >= T.fix ? GOOD : (t >= T.stopx ? RED : ORANGE);
+  const hx = cur === 0 ? x0 : x0 + dx * (cur - 1) + dx * frac;
+  g.strokeStyle = col; g.beginPath(); g.moveTo(x0, y); g.lineTo(hx, y); g.stroke(); g.restore();
+  STEPS.forEach((s, i) => { const x = x0 + dx * i, on = i <= cur; g.fillStyle = on ? '#fff' : '#3a3734'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = on ? col : 'rgba(242,238,229,.35)'; g.stroke();
+    text(s[0], x, y - 36, 20, on ? '#F2EEE5' : 'rgba(242,238,229,.45)', 800, 'center', false); });
+}
+function tag() {
+  g.save(); g.fillStyle = PAPER; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 12; rrect(700, 52, 344, 58, 8); g.fill(); g.restore();
+  g.fillStyle = RED; g.fillRect(700, 52, 10, 58); text('DEBUG DIARIES · #043', 870, 82, 24, INK, 900, 'center', false);
+}
+function subs(t) {
+  let cur = null; for (const s of SUB) if (t >= s[0] - .05) cur = s; if (!cur || t > 87.3) return;
+  const k = seg(t, cur[0] - .05, cur[0] + .15);
+  g.font = `800 44px ${F}`; let size = 44; while (g.measureText(cur[1]).width > 960 && size > 28) { size -= 2; g.font = `800 ${size}px ${F}`; }
+  const w = g.measureText(cur[1]).width + 56, x = (W - w) / 2, y = 1640;
+  g.save(); g.globalAlpha = .4 + .6 * k; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18; g.fillStyle = PAPER; rrect(x, y, w, 84, 10); g.fill(); g.restore();
+  text(cur[1], W / 2, y + 43, size, INK, 800, 'center', false);
+}
+
+// ---------------- events for the score ----------------
+(function buildEV() {
+  ev(0.1, 'chime'); [T.c1, T.c2, T.c3, T.c4, T.c5].forEach(c => ev(c, 'fail', { soft: 1 })); ev(T.all, 'stamp'); ev(T.pull - .2, 'whoosh');
+  ev(T.date, 'ratchet'); ev(T.canc, 'ratchet'); ev(T.pax, 'ratchet'); ev(T.plan, 'pop');
+  ev(T.ride0, 'line', { v: 1 }); ev(T.ride0, 'glide', { d: T.ride1 - T.ride0 }); RIDS.forEach(id => ev(T.ride0 + (T.ride1 - T.ride0) * (PL[id] / FLT.len) * .9, 'pop'));
+  ev(T.bee, 'chime'); ev(T.time, 'ratchet');
+  ev(T.pipe0, 'line', { v: 2 }); ev(T.pipe0, 'glide', { d: T.fall - T.pipe0 }); ev(T.fall - .4, 'whistle'); ev(T.fall + .45, 'fall'); ev(T.fall + .9, 'glide', { d: T.atc - T.fall - .9, soft: 1 }); ev(T.atc, 'pop'); ev(T.atc, 'line', { v: 3 });
+  ev(T.wpt, 'tick'); ev(T.codes, 'tick'); ev(T.codes + .3, 'tick');
+  ev(T.stopx - .9, 'silence'); ev(T.stopx, 'stop'); ev(T.prim, 'fail'); ev(T.prim, 'drain'); ev(T.bak, 'fail'); ev(T.prim + .3, 'stamp');
+  ev(T.cyber, 'stamp'); ev(T.no + .3, 'strike'); ev(T.hw, 'stamp'); ev(T.hw + 1.0, 'strike'); ev(T.same, 'stamp');
+  ev(T.cause - .8, 'silence'); ev(T.dvl, 'chime'); ev(T.usa, 'tick'); ev(T.fra, 'tick'); ev(T.wrong, 'glide', { d: 1.8 }); ev(T.wrong + 1.8, 'fail');
+  ev(T.nouk, 'pop'); ev(T.shut, 'stamp'); ev(T.twist, 'chime'); ev(T.mins, 'ratchet');
+  ev(T.fix, 'go'); ev(T.rem, 'stamp'); ev(T.rst, 'glide', { d: 1.4 }); ev(T.rst + 1.4, 'pop', { good: 1 }); ev(T.upd, 'pop', { good: 1 });
+  ev(T.lesson - .6, 'silence'); ev(T.lesson, 'chime'); ev(T.l4, 'fail', { soft: 1 }); ev(T.follow, 'chime'); ev(T.follow, 'end');
+  EV.sort((a, b) => a.t - b.t);
+})();
+
+function renderFull(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = TABLE; g.fillRect(0, 0, W, H);
+  const c = cam(t); g.setTransform(c.z, 0, 0, c.z, W / 2 - c.x * c.z, H / 2 - c.y * c.z);
+  drawSheet(t); drawNetwork(t); drawBoard(t); drawAnnotations(t);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const vg = g.createRadialGradient(W / 2, H / 2, 600, W / 2, H / 2, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 1560, 0, 1920); bg.addColorStop(0, 'rgba(27,25,24,0)'); bg.addColorStop(.35, 'rgba(27,25,24,.92)'); bg.addColorStop(1, 'rgba(27,25,24,1)'); g.fillStyle = bg; g.fillRect(0, 1560, W, 360);
+  counter(t); tag(); subs(t); progress(t);
+}
+window.DUR = DUR; window.EV = EV;
+window.render = t => renderFull(t);
+document.fonts.load(`700 20px Inter`, 'Ab12').then(() => document.fonts.ready).then(() => { window.render(0); window.READY = true; });
+</script>
+</body></html>

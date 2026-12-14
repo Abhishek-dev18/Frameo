@@ -1,0 +1,11 @@
+Bank holiday की सुबह, तुम airport पर, bag तैयार… और board पर एक के बाद एक flight cancel. पूरे UK में. आख़िर हुआ क्या?
+---
+अट्ठाईस August, दो हज़ार तेईस. UK का air traffic control, NATS, अचानक लड़खड़ा गया. डेढ़ हज़ार से ज़्यादा flights cancel, सात लाख से ज़्यादा passengers परेशान. और वजह थी… सिर्फ़ एक flight plan.
+---
+चलो उसी flight plan के साथ चलते हैं. French Bee की flight, Los Angeles से Paris. सुबह साढ़े आठ बजे उसका plan Eurocontrol से NATS पहुँचा. वहाँ एक software, FPRSA, हर plan से UK वाला हिस्सा निकालकर controllers तक भेजता है. रास्ते के points को waypoints कहते हैं, हर एक का छोटा सा code.
+---
+और यहीं सब रुक गया. Primary system बंद, और सेकंडों में backup भी बंद. पहला डर: cyber attack? NATS ने साफ़ कहा, नहीं. Hardware भी ठीक था. Backup उसी code पर चलता था, तो उसी plan पर, उसी तरह गिरा.
+---
+असली वजह? Plan में दो अलग जगहों का code एक ही था: D V L. America में Devils Lake, और France में Deauville. Software ने गलत DVL पकड़ा, UK वाला हिस्सा बना ही नहीं, तो safety के लिए उसने ख़ुद को बंद कर दिया. Twist: on-call engineer घर पर था, पहुँचने में डेढ़ घंटा लगा. Fix: वो plan हटाया, system restart किया, और software update किया.
+---
+सबक: एक ख़राब input पर पूरा system बंद मत करो. उसे side में रखो, बाकी को चलने दो. और backup पर वही code हो, तो वो backup नहीं, copy है. Follow करो Debug Diaries.
