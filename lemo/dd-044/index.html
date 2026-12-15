@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 044 · Someone Else's Page</title>
+<!-- Debug Diaries #044 "Someone Else's Page" (Series, FAMOUS tier) — Steam Store, Christmas Day 2015 (25 Dec, 11:50–13:20 PST).
+     Bug type: CACHE KEY WITHOUT IDENTITY — a caching configuration deployed during a DoS (traffic ~2000% above average)
+     cached web traffic for logged-in users, so ~34,000 users' pages were served to other people. Not a database breach.
+     Fix: Store shut down, every caching configuration reviewed, cached data purged; no full card numbers or passwords exposed.
+     Style: Lemo-Opuscar pixel-rpg (portrait 180×320 indexed framebuffer ×6). Names, addresses and config text illustrative.
+     Sources: Valve, "Steam's troubled Christmas" statement (store.steampowered.com/news/19852, 29–30 Dec 2015);
+     PC Gamer, Kotaku, Game Informer, SecurityWeek coverage (Dec 2015). -->
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module" src="main.js"></script>
+</body></html>

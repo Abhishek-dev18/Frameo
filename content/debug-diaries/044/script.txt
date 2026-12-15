@@ -1,0 +1,11 @@
+Christmas की सुबह. आपने Steam खोला, अपना account page दबाया… और screen पर किसी और का नाम, किसी और का address. आख़िर हुआ क्या?
+---
+पच्चीस December, दो हज़ार पंद्रह. Steam Store पर attack चल रहा था, traffic average से दो हज़ार percent ऊपर. और करीब डेढ़ घंटे में, लगभग चौंतीस हज़ार users के private pages, दूसरे लोगों को दिख गए.
+---
+चलो, एक request के पीछे चलते हैं. आपका phone माँगता है, मेरा account page. Request पहले पहुँचती है cache पर, यानी एक photocopy counter, जो pages की copy रखता है ताकि server पर load कम पड़े. Store का homepage सबके लिए same है, उसकी copy बाँटना safe है. पर account page सिर्फ़ आपका है, वो सीधा Steam के server से आना चाहिए.
+---
+Attack की दूसरी wave में, cache का एक नया config डाला गया. उस पल से, logged-in pages की भी copy बनने लगी. User A ने अपना page खोला, counter ने copy रख ली. फिर User B ने वही address माँगा, और उसे मिली A की copy. सबने सोचा, Steam hack हो गया. पर किसी ने database में घुसकर कुछ नहीं चुराया था.
+---
+असली वजह, cache का एक गलत rule, जिसने ये देखा ही नहीं कि page किसका है. Twist ये, कि ये config attack से बचाने के लिए डाला गया था. Fix: Valve ने Store बंद किया, सारे caching configs check किए, और cached copies मिटा दीं. पूरा card number और password, किसी को नहीं दिखा.
+---
+Cache को नहीं पता page किसका है. ये बताना आपका काम है. Private page की copy, कभी नहीं. Follow करो Debug Diaries.
