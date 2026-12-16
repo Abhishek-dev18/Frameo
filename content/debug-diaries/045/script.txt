@@ -1,0 +1,11 @@
+तेरह December की शाम. Azure पर apps अचानक fail होने लगीं. Virtual machines, databases, Key Vault, सब पर errors. और India में, IndiGo की सैकड़ों flights cancel हो गईं.
+---
+Engineers ने पीछा किया. Problem storage में थी. हर storage server पर एक program चलता है, Host Agent. वो बार-बार crash हो रहा था. और agent नहीं, तो server requests serve नहीं करता.
+---
+Clue मिला: agent के अंदर memory corruption के निशान. शक गया एक recent software या configuration change पर, जो अभी भी servers पर roll out हो रहा था. Microsoft ने कहा, ये cyberattack नहीं था.
+---
+पहला कदम: सारे deployments रोक दो. नए failures थम गए. फिर recovery: agent की state clear करो, और बिना reboot उसे restart करो. करीब ग्यारह घंटे बाद, service वापस.
+---
+Twist: paired regions भी साथ गिरे, तो failover से बचाव नहीं था. Lesson: एक change सब जगह एक साथ मत भेजो. धीरे rollout, health checks, और rollback हमेशा ready. पूरा root cause, Microsoft की review में आएगा.
+---
+आपकी team का rollout कितना धीरे चलता है? Comment करो. Follow करो Debug Diaries.
