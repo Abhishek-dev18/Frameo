@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 046 · The Missing Filter</title>
+<!-- Debug Diaries #046 "The Missing Filter" (Series, FAMOUS tier) — Rogers Communications (Canada) nationwide outage,
+     8 Jul 2022 04:58 EDT → restored gradually until 07:00 EDT 9 Jul (~26 h); 12 million+ wireless + wireline customers;
+     9-1-1 calling stopped; Interac / electronic payments hit.
+     Bug type: CONFIG CLEANUP REMOVED A SAFETY FILTER + NO OVERLOAD PROTECTION — in phase 6 of a 7-phase IP-core upgrade
+     (risk re-rated "Low" by an algorithm), staff removed the ACL policy filter from distribution-router config; instead of
+     ~10,000 routes, 900,000+ route entries flooded the core routers, which crashed within minutes. Management network and
+     staff phones ran over the same core → SIM cards from other operators; ~14 h to find the root cause; on-site restarts.
+     Style: Lemo-Opuscar precise-mechanism (Color-Coded Mechanism), drawn in Canvas 2D flat cel, portrait 1080×1920.
+     The machine is an illustrative model of the network, not Rogers' real topology.
+     Sources: CRTC / Xona Partners, "Assessment of Rogers Networks for Resiliency and Reliability Following the 8 July 2022
+     Outage" (exec summary + report, 2024, crtc.gc.ca/eng/publications/reports/xona2024.htm); CBC "Rogers blames massive
+     outage on error during network update" (Jul 2022); Wikipedia "2022 Rogers Communications outage". -->
+<style>
+@font-face{font-family:Inter;src:url(fonts/Inter.ttf);font-weight:100 900}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexMono-Regular.ttf);font-weight:400}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexMono-Bold.ttf);font-weight:700}
+html,body{margin:0;background:#F3F0EA;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="main.js"></script>
+</body></html>

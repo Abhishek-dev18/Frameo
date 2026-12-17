@@ -1,0 +1,11 @@
+तुम Canada में हो। सुबह phone उठाया, signal गायब। दुकान पर card fail, और nine-one-one भी नहीं लग रहा… पूरा देश एक साथ offline कैसे हुआ?
+---
+ये था Rogers, Canada की सबसे बड़ी telecom company, आठ July, दो हज़ार बाईस। बारह million से ज़्यादा customers, करीब छब्बीस घंटे बिना phone और internet के।
+---
+चलो एक route को follow करते हैं, यानी internet पर रास्ते की एक entry। पहले ये पहुँचता है distribution router पर, जहाँ एक filter बैठा है, जो सिर्फ़ ज़रूरी routes आगे जाने देता है, करीब दस हज़ार। फिर ये पहुँचता है core router पर, जो पूरे network का traffic चलाता है।
+---
+सुबह करीब पाँच बजे, upgrade का छठा step चला, और core routers कुछ ही minutes में crash। पहला शक, cyber attack? Rogers ने कहा, नहीं। गड़बड़ बाहर से नहीं, अंदर से आई थी।
+---
+Config साफ़ करते वक़्त वो filter ही हट गया। अब दस हज़ार नहीं, नौ लाख से ज़्यादा routes core में घुस गए, और core पर कोई overload limit नहीं थी। Twist ये, कि engineers भी Rogers के ही network पर बात करते थे, तो दूसरी company के SIM cards भेजने पड़े। Cause ढूँढने में लगे करीब चौदह घंटे। फिर बदलाव वापस, और routers जगह जगह जाकर restart।
+---
+वो filter, config का एक छोटा सा हिस्सा था, पर वही बाँध था। जिसे cleanup समझकर हटा रहे हो, पहले पूछो, वो रोक क्या रहा है। Follow करो Debug Diaries।
