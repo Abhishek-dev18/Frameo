@@ -1,0 +1,417 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Debug Diaries 047 · Five Empty Cells</title>
+<style>
+@font-face{font-family:'Inter';src:url(fonts/Inter.ttf);font-weight:100 900;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Debug Diaries #047 "Five Empty Cells" (Series, FAMOUS tier) — the Intel Pentium FDIV bug, 1994.
+// The Pentium's floating-point divider used radix-4 SRT division: each step makes 2 quotient bits by looking up the next
+// quotient digit (−2…+2) in a table (2,048 cells, 1,066 populated). Five cells that should hold +2 held 0; Intel said an
+// error in the script that loaded the table into the chip's PLA. Tim Coe's example 4,195,835 / 3,145,727 = 1.33382044…
+// correct, Pentium 1.33373906…. Prof. Thomas Nicely (twin-prime reciprocals) saw inconsistencies from Jun 1994, ruled out
+// his code / motherboard, compared with older machines, emailed 30 Oct 1994. Intel's whitepaper: a typical user once in
+// 27,000 years. Intel's own testing had found it earlier in 1994. 20 Dec 1994: replacement for everyone on request;
+// 17 Jan 1995: $475 M pre-tax charge. Fix: the table's entries filled in new steppings.
+// Bug type: hardware lookup-table data error (missing entries) → wrong floating-point division.
+// Style: Lemo-Opuscar spreadsheet (portrait). Table layout, step digits, reciprocal rows and the users grid are illustrative.
+// Sources: Wikipedia "Pentium FDIV bug" (citing Intel, Nicely, EE Times, NYT); Ken Shirriff, righto.com Dec 2024
+// "Intel's $475 million error"; Cleve Moler, MathWorks blog "Pentium Division Bug Revisited".
+// Script structure v2 (you-hook → stakes → follow one division → break + wrong guess → cause + twist + fix → takeaway).
+const W = 1080, H = 1920, DUR = 81.6;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const UI = "'Inter',sans-serif";
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const eio = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const eo = t => 1 - Math.pow(1 - t, 3);
+const hash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+const INK = '#17120a', AMBER = '#ffb21f', OK = '#b8f25a', OK_INK = '#2c4a00', NO = '#e8382d', NO_INK = '#fff1ee';
+const IND = '#2a2f6c', NOTE = '#fff4c7', HEAD = '#ecebe6', SHELL = '#dcdbd5', SHELL2 = '#f1f0eb', REF = '#2f6fe0';
+const VCOL = { '2': [IND, '#fff'], '1': ['#5d68b8', '#fff'], '0': ['#c9cdee', INK], '-1': ['#ffe0a3', INK], '-2': [AMBER, INK] };
+
+const TITLE_H = 46, TOOL_H = 54, FBAR_H = 78, ROWH_W = 58, TABS_H = 50, STAT_H = 40;
+const SHEET_B = H - TABS_H - STAT_H, RH = 38, CWD = 100, NC = 10;
+const colName = i => String.fromCharCode(65 + i);
+
+// ---------------- phrase times (tighten.py) ----------------
+const T = {
+  yr: 0.06, buy: 1.913, div: 3.927, wrong: 6.3, how: 8.735,
+  intel: 10.69, said: 13.824, yrs: 16.01, still: 18.741, cost: 20.589,
+  follow: 21.932, fpu: 24.161, srt: 26.639, bits: 29.055, ask: 32.001, next: 35.376, range: 36.676,
+  nicely: 38.518, mismatch: 41.947, guess: 43.757, code: 44.64, mobo: 45.572, months: 46.434, old: 48.214,
+  real: 51.383, five: 52.345, should: 53.551, zero: 54.841, per: 56.73, script: 57.892, twist: 61.949, found: 62.917,
+  fix: 66.522, filled: 67.193, dec: 68.915, rare: 72.226, one: 73.352, many: 75.579, follow2: 79.199,
+};
+const EV = [];
+
+// ---------------- world rows ----------------
+const R_HOOK = 1, R_STK = 8, R_FPU = 18, R_TAB = 31, TAB_N = 12, R_TW = R_TAB + 1 + TAB_N, R_NIC = 49, R_END = 64, R_USR = 73, R_USR_N = 50;
+
+// ---------------- lookup table (illustrative layout of a staircase table with an unpopulated corner) ----------------
+const TV = [];   // TV[r][c] = '2'|'1'|'0'|'-1'|'-2'|null
+const HOLES = [];
+for (let r = 0; r < TAB_N; r++) { TV.push([]); for (let c = 0; c < NC; c++) { const q = Math.floor(r * 1.0 - c * 0.75 + 1); let v = null;
+  if (q >= -3 && q <= -2) v = '2'; else if (q >= -1 && q <= 0) v = '1'; else if (q >= 1 && q <= 3) v = '0'; else if (q >= 4 && q <= 6) v = '-1'; else if (q >= 7) v = '-2';
+  TV[r].push(v); } }
+for (let c = NC - 1; c >= 0 && HOLES.length < 5; c--) { for (let r = 0; r < TAB_N; r++) if (TV[r][c] === '2') { HOLES.push([c, r]); break; } }
+const isHole = (c, r) => HOLES.some(([hc, hr]) => hc === c && hr === r);
+const STEP_CELL = [4, 6];          // the table cell step 4 asks (col, row) — a normal one
+
+// ---------------- camera: keys [t, worldX, row, z] ----------------
+const CK = [
+  [0, 500, 3.6, 1.7], [3.6, 500, 3.6, 1.6], [5.2, 500, 4.6, 1.3], [10.2, 500, 4.8, 1.32],
+  [11.2, 500, R_STK + 4.5, 1.0], [21.0, 500, R_STK + 4.6, 1.0],
+  [22.2, 500, R_FPU + 4, 1.0], [31.2, 500, R_FPU + 5, 1.0], [32.4, 500, R_TAB - 0.5, 0.86], [38.0, 500, R_TAB - 0.2, 0.88],
+  [38.9, 500, R_NIC + 6, 1.0], [50.6, 500, R_NIC + 6.2, 1.0],
+  [51.4, 500, R_TAB + 6, 1.0], [61.5, 500, R_TAB + 6.4, 1.0], [62.3, 500, R_TAB + 8, 1.0], [71.6, 500, R_TAB + 8.2, 1.0],
+  [72.8, 500, R_END + 4, 1.0], [75.0, 500, R_END + 15, 0.95], [DUR, 500, R_END + 16, 0.95],
+];
+let CAM, VCX, VCY, SHEET_Y, VW, VH;
+function camera(t) {
+  let q = 0; while (q < CK.length - 2 && t > CK[q + 1][0]) q++;
+  const A = CK[q], B = CK[q + 1], u = eio(seg(t, A[0], B[0]));
+  return { x: lerp(A[1], B[1], u), y: lerp(A[2], B[2], u) * RH, z: Math.exp(lerp(Math.log(A[3]), Math.log(B[3]), u)) };
+}
+const X = wx => VCX + (wx - CAM.x) * CAM.z, Y = wy => VCY + (wy - CAM.y) * CAM.z;
+const XC = i => Math.round(X(i * CWD)), YR = j => Math.round(Y(j * RH));
+
+const rect = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
+function text(s, x, y, font, col, align = 'left', base = 'middle') { g.font = font; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+const line = (x1, y1, x2, y2, col, w = 1) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+const tw = (s, font) => { g.font = font; return g.measureText(s).width; };
+function typed(s, t, a, b) { if (t < a) return ''; if (t >= b) return s; return s.slice(0, Math.floor(seg(t, a, b) * s.length + 1e-6)); }
+function addKeys(s, a, b) { for (let q = 0; q < s.length; q++) EV.push({ t: +(a + (b - a) * q / s.length).toFixed(4), type: 'key' }); }
+const pop = (t, t0, d = 0.22, amt = 0.3) => t >= t0 && t < t0 + d ? 1 + amt * (1 - (t - t0) / d) : 1;
+const flashA = (t, t0) => t >= t0 && t < t0 + 0.14 ? (1 - (t - t0) / 0.14) * 0.8 : 0;
+function mbox(c0, c1, r0, r1) { const x = XC(c0), y = YR(r0); return [x, y, XC(c1 + 1) - x, YR(r1 + 1) - y]; }
+function cellBox(x, y, w, h, fill, border = INK, lw = 2) { rect(x, y, w, h, fill); g.lineWidth = lw; g.strokeStyle = border; g.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+function flashBox(x, y, w, h, t, t0) { const a = flashA(t, t0); if (a > 0) rect(x, y, w, h, `rgba(255,255,255,${a})`); }
+
+// ---------------- per-cell content ----------------
+const STEPS = [  // [appear t, remainder bits (illustrative), digit, quotient so far]
+  [T.srt + 0.6, '0.1011 0010…', '+1', '1.'], [T.bits + 0.1, '0.0110 1101…', '+1', '1.3'], [T.bits + 1.4, '1.1100 0101…', '0', '1.33'],
+  [T.ask + 0.2, '0.1001 1110…', '?', '1.333'], [T.next + 0.2, '1.0010 0111…', '-1', '1.3338'], [T.range + 0.4, '0.0101 1011…', '+2', '1.33382…'],
+];
+STEPS.forEach(([a]) => EV.push({ t: a, type: 'hop' }));
+const USR = (i, j) => hash(i * 7 + 3, j * 13 + 5) < 0.035;
+function cellAt(i, j, t) {
+  // lookup table
+  if (j > R_TAB && j <= R_TAB + TAB_N) {
+    const r = j - R_TAB - 1, v = TV[r][i]; if (!v) return null;
+    const tr = T.fpu + 0.3 + (r + i) * 0.05;
+    if (t < tr) return null;
+    if (isHole(i, r)) {
+      if (t >= T.filled + HOLES.findIndex(([c, rr]) => c === i && rr === r) * 0.12) return { val: '2', fill: OK, ink: OK_INK, bold: true, flash: flashA(t, T.filled + HOLES.findIndex(([c, rr]) => c === i && rr === r) * 0.12) };
+      if (t >= T.five) { const tf = T.five + HOLES.findIndex(([c, rr]) => c === i && rr === r) * 0.12; if (t >= tf) return { val: '0', fill: NO, ink: NO_INK, bold: true, flash: flashA(t, tf) }; }
+      return { val: '0', fill: VCOL['0'][0], ink: VCOL['0'][1] };
+    }
+    return { val: v, fill: VCOL[v][0], ink: VCOL[v][1], bold: v === '2' };
+  }
+  // users grid
+  if (j >= R_USR && j < R_USR + R_USR_N) {
+    const tu = T.one + ((j - R_USR) + i) * 0.03; if (t < tu) return null;
+    if (USR(i, j)) { const tb = T.many + hash(i, j) * 1.6; if (t >= tb) return { val: '#NUM!', fill: NO, ink: NO_INK, bold: true, flash: flashA(t, tb) }; }
+    return { val: 'user ✓', fill: '#eef7dc', ink: '#5a6a40' };
+  }
+  return null;
+}
+for (let k = 0; k < 40; k++) EV.push({ t: +(T.fpu + 0.3 + k * 0.05).toFixed(3), type: 'paint', p: k / 40 });
+HOLES.forEach((_, q) => { EV.push({ t: T.five + q * 0.12, type: 'paintbad', p: q / 5 }); EV.push({ t: T.filled + q * 0.12, type: 'paint', p: 0.6 + q * 0.08 }); });
+for (let i = 0; i < NC; i++) for (let j = R_USR; j < R_USR + R_USR_N; j++) if (USR(i, j)) EV.push({ t: +(T.many + hash(i, j) * 1.6).toFixed(3), type: 'paintbad', p: hash(j, i) });
+
+// ---------------- merged cells ----------------
+function merged(t) {
+  const z = CAM.z;
+  // HOOK: the division and its result
+  { let [x, y, w, h] = mbox(2, 7, R_HOOK, R_HOOK); cellBox(x, y, w, h, HEAD, '#9a9a94', 1.5); text('4,195,835 ÷ 3,145,727', x + w / 2, y + h / 2, `700 ${17 * z}px ${UI}`, '#3a3a34', 'center');
+    [x, y, w, h] = mbox(2, 7, R_HOOK + 1, R_HOOK + 3); cellBox(x, y, w, h, '#fff', INK, 3);
+    if (t >= T.yr + 1.3) {
+      const s = pop(t, T.yr + 1.3, 0.25, 0.3), f = `800 ${62 * z * s}px ${UI}`, a = '1.333', b = '73906';
+      const ww = tw(a + b, f), x0 = x + w / 2 - ww / 2, bad = t >= T.wrong;
+      text(a, x0, y + h * 0.45, f, INK); text(b, x0 + tw(a, f), y + h * 0.45, f, bad ? NO : INK);
+      if (bad) { const k = eo(seg(t, T.wrong, T.wrong + 0.3)); line(x0 + tw(a, f), y + h * 0.75, x0 + tw(a, f) + tw(b, f) * k, y + h * 0.75, NO, 4 * z); }
+      text('PENTIUM SAYS', x + 12 * z, y + 14 * z, `700 ${12 * z}px ${UI}`, '#7a7a74', 'left');
+      flashBox(x, y, w, h, t, T.yr + 1.3);
+    }
+    if (t >= T.wrong - 0.4) {
+      [x, y, w, h] = mbox(2, 7, R_HOOK + 5, R_HOOK + 6); cellBox(x, y, w, h, OK, INK, 2);
+      text('SHOULD BE   1.33382044', x + w / 2, y + h / 2, `800 ${30 * z * pop(t, T.wrong - 0.4)}px ${UI}`, OK_INK, 'center'); flashBox(x, y, w, h, t, T.wrong - 0.4);
+    }
+    if (t >= T.wrong + 0.6) { [x, y, w, h] = mbox(2, 7, R_HOOK + 4, R_HOOK + 4); cellBox(x, y, w, h, NO, INK, 1.5); text('✗  wrong from the 4th decimal', x + w / 2, y + h / 2, `700 ${17 * z}px ${UI}`, '#fff', 'center'); }
+  }
+  // STAKES
+  if (t >= T.intel - 0.2) {
+    let [x, y, w, h] = mbox(0, 9, R_STK, R_STK + 1); cellBox(x, y, w, h, INK); text('INTEL PENTIUM · FDIV BUG · 1994', x + w / 2, y + h / 2, `900 ${34 * z * pop(t, T.intel)}px ${UI}`, AMBER, 'center');
+    if (t >= T.said) {
+      [x, y, w, h] = mbox(0, 9, R_STK + 2, R_STK + 4); cellBox(x, y, w, h, '#fff7d6');
+      text("INTEL'S CLAIM: A TYPICAL USER HITS IT", x + w / 2, y + h * 0.27, `700 ${19 * z}px ${UI}`, '#55554f', 'center');
+      if (t >= T.yrs) { const n = Math.round(27000 * eo(seg(t, T.yrs, T.yrs + 1.0))); text(`ONCE IN ${n.toLocaleString('en-US')} YEARS`, x + w / 2, y + h * 0.66, `900 ${46 * z}px ${UI}`, INK, 'center'); }
+    }
+    if (t >= T.still) {
+      [x, y, w, h] = mbox(0, 9, R_STK + 5, R_STK + 8); cellBox(x, y, w, h, t >= T.cost ? NO : '#fff', INK, 3);
+      text('WHAT IT COST INTEL', x + w / 2, y + h * 0.2, `700 ${18 * z}px ${UI}`, t >= T.cost ? NO_INK : '#55554f', 'center');
+      const gag = t < T.cost + 0.35;   // #### gag: the value doesn't fit until the cell widens
+      const s = gag ? '#'.repeat(5 + Math.floor(seg(t, T.still, T.cost) * 6)) : '$475,000,000';
+      text(s, x + w / 2, y + h * 0.6, `900 ${74 * z * pop(t, T.cost + 0.35, 0.3, 0.25)}px ${UI}`, t >= T.cost ? '#fff' : '#55554f', 'center');
+      if (!gag) text('pre-tax charge, Jan 1995', x + w / 2, y + h * 0.88, `600 ${15 * z}px ${UI}`, NO_INK, 'center');
+      flashBox(x, y, w, h, t, T.cost + 0.35);
+    }
+  }
+  // FOLLOW ONE DIVISION
+  if (t >= T.follow - 0.3) {
+    let [x, y, w, h] = mbox(0, 9, R_FPU, R_FPU + 1); cellBox(x, y, w, h, IND); text('FPU · SRT DIVISION · 2 BITS PER STEP', x + w / 2, y + h / 2, `800 ${24 * z}px ${UI}`, '#fff', 'center');
+    const hd = [[0, 1, 'STEP'], [2, 4, 'REMAINDER'], [5, 6, 'TABLE SAYS'], [7, 9, 'ANSWER SO FAR']];
+    if (t >= T.fpu) for (const [a, b, s] of hd) { [x, y, w, h] = mbox(a, b, R_FPU + 2, R_FPU + 2); cellBox(x, y, w, h, HEAD, '#9a9a94', 1); text(s, x + w / 2, y + h / 2, `700 ${14 * z}px ${UI}`, '#3a3a34', 'center'); }
+    STEPS.forEach(([ta, rem, dig, ans], q) => {
+      if (t < ta) return; const r = R_FPU + 3 + q;
+      [x, y, w, h] = mbox(0, 1, r, r); cellBox(x, y, w, h, '#fff', '#c4c3bc', 1); text('step ' + (q + 1), x + w / 2, y + h / 2, `700 ${19 * z}px ${UI}`, '#55554f', 'center');
+      [x, y, w, h] = mbox(2, 4, r, r); cellBox(x, y, w, h, '#fff', '#c4c3bc', 1); text(rem, x + w / 2, y + h / 2, `500 ${18 * z}px ${UI}`, '#55554f', 'center');
+      const qd = dig === '?' && t >= T.next ? '+1' : dig, vc = VCOL[qd.replace('+', '')] || ['#fff7d6', INK];
+      [x, y, w, h] = mbox(5, 6, r, r); cellBox(x, y, w, h, vc[0], INK, 1.5); text(qd, x + w / 2, y + h / 2, `800 ${22 * z}px ${UI}`, vc[1], 'center');
+      [x, y, w, h] = mbox(7, 9, r, r); cellBox(x, y, w, h, '#fff', '#c4c3bc', 1); text(ans, x + 10 * z, y + h / 2, `800 ${21 * z}px ${UI}`, INK);
+      flashBox(...mbox(0, 9, r, r), t, ta);
+    });
+    if (t >= T.range + 0.2) { [x, y, w, h] = mbox(0, 9, R_FPU + 10, R_FPU + 10); cellBox(x, y, w, h, '#f6f5f0', '#9a9a94', 1.5); text('each digit is one of  −2  −1  0  +1  +2  ·  steps illustrative', x + w / 2, y + h / 2, `600 ${15 * z}px ${UI}`, '#55554f', 'center'); }
+  }
+  // table title + note
+  if (t >= T.fpu) {
+    let [x, y, w, h] = mbox(0, 9, R_TAB, R_TAB); cellBox(x, y, w, h, HEAD, '#9a9a94', 1.5);
+    text('LOOKUP TABLE · next digit  (layout illustrative)', x + 14 * z, y + h / 2, `700 ${15 * z}px ${UI}`, IND);
+    if (t >= T.twist + 0.6) { [x, y, w, h] = mbox(0, 9, R_TW, R_TW + 1); cellBox(x, y, w, h, AMBER, INK, 2); text("INTEL'S OWN TESTING FOUND IT", x + w / 2, y + h * 0.32, `800 ${22 * z * pop(t, T.twist + 0.6)}px ${UI}`, INK, 'center'); text('earlier in 1994 · Nicely went public in Oct', x + w / 2, y + h * 0.72, `600 ${16 * z}px ${UI}`, INK, 'center'); }
+    if (t >= T.dec) { [x, y, w, h] = mbox(0, 9, R_TW + 2, R_TW + 3); cellBox(x, y, w, h, OK, INK, 3); text('DEC 1994 · REPLACE FOR EVERYONE', x + w / 2, y + h * 0.33, `900 ${26 * z * pop(t, T.dec)}px ${UI}`, OK_INK, 'center'); text('new chips: table filled · 1.33382044 ✓', x + w / 2, y + h * 0.73, `700 ${17 * z}px ${UI}`, OK_INK, 'center'); flashBox(x, y, w, h, t, T.dec); }
+  }
+  // NICELY: the break + the wrong guesses
+  if (t >= T.nicely - 0.3) {
+    let [x, y, w, h] = mbox(0, 9, R_NIC, R_NIC + 1); cellBox(x, y, w, h, INK); text('PROF. THOMAS NICELY · 1994', x + w / 2, y + h * 0.35, `800 ${24 * z}px ${UI}`, '#fff', 'center'); text('reciprocals of twin primes', x + w / 2, y + h * 0.74, `600 ${15 * z}px ${UI}`, '#cfcec8', 'center');
+    const hd = [[0, 3, '1 / p  (illustrative)'], [4, 5, 'OLD 486'], [6, 7, 'PENTIUM'], [8, 9, 'MATCH']];
+    for (const [a, b, s] of hd) { [x, y, w, h] = mbox(a, b, R_NIC + 2, R_NIC + 2); cellBox(x, y, w, h, HEAD, '#9a9a94', 1); text(s, x + w / 2, y + h / 2, `700 ${14 * z}px ${UI}`, '#3a3a34', 'center'); }
+    for (let q = 0; q < 5; q++) {
+      const r = R_NIC + 3 + q, ta = T.nicely + 0.8 + q * 0.4; if (t < ta) continue;
+      const bad = q === 1 || q === 3, shown = t >= T.mismatch + q * 0.1;
+      const p = ['p₁', 'p₂', 'p₃', 'p₄', 'p₅'][q], v = (0.1 + hash(q, 9) * 0.8).toFixed(8);
+      const pv = bad ? v.slice(0, 6) + String((+v[6] + 3) % 10) + v.slice(7) : v;
+      [x, y, w, h] = mbox(0, 3, r, r); cellBox(x, y, w, h, '#fff', '#c4c3bc', 1); text('1 / ' + p, x + 12 * z, y + h / 2, `600 ${15 * z}px ${UI}`, '#55554f');
+      [x, y, w, h] = mbox(4, 5, r, r); cellBox(x, y, w, h, t >= T.old && bad ? OK : '#fff', '#c4c3bc', 1); text(v, x + w / 2, y + h / 2, `500 ${15 * z}px ${UI}`, t >= T.old && bad ? OK_INK : '#55554f', 'center');
+      [x, y, w, h] = mbox(6, 7, r, r); cellBox(x, y, w, h, shown && bad ? NO : '#fff', '#c4c3bc', 1); text(pv, x + w / 2, y + h / 2, `${bad && shown ? 700 : 500} ${15 * z}px ${UI}`, shown && bad ? '#fff' : '#55554f', 'center');
+      if (shown) { [x, y, w, h] = mbox(8, 9, r, r); cellBox(x, y, w, h, bad ? NO : '#eef7dc', '#c4c3bc', 1); text(bad ? '✗' : '✓', x + w / 2, y + h / 2, `800 ${18 * z}px ${UI}`, bad ? '#fff' : '#3f8a00', 'center'); flashBox(x, y, w, h, t, T.mismatch + q * 0.1); }
+    }
+    if (t >= T.guess - 0.1) {
+      [x, y, w, h] = mbox(0, 9, R_NIC + 9, R_NIC + 9); cellBox(x, y, w, h, HEAD, '#9a9a94', 1.5); text('SUSPECTS', x + 14 * z, y + h / 2, `800 ${15 * z}px ${UI}`, INK);
+      const SUS = [['his own code', T.code], ['motherboard / chipset', T.mobo]];
+      SUS.forEach(([s, ts], q) => { if (t < ts) return; const r = R_NIC + 10 + q;
+        [x, y, w, h] = mbox(0, 5, r, r); cellBox(x, y, w, h, '#fff', '#c4c3bc', 1); text(s, x + 14 * z, y + h / 2, `700 ${17 * z}px ${UI}`, INK);
+        const ko = ts + 0.5; if (t >= ko) { const k = eo(seg(t, ko, ko + 0.25)); line(x + 10 * z, y + h / 2, x + 10 * z + (tw(s, `700 ${17 * z}px ${UI}`) + 10 * z) * k, y + h / 2, NO, 3 * z);
+          [x, y, w, h] = mbox(6, 9, r, r); cellBox(x, y, w, h, '#ffd2cc', '#c4c3bc', 1); text('RULED OUT', x + w / 2, y + h / 2, `800 ${16 * z}px ${UI}`, NO, 'center'); } });
+      if (t >= T.months) { [x, y, w, h] = mbox(0, 9, R_NIC + 12, R_NIC + 12); cellBox(x, y, w, h, '#fff7d6', '#c4c3bc', 1); text('JUNE → OCTOBER 1994: months of checking', x + w / 2, y + h / 2, `700 ${16 * z}px ${UI}`, INK, 'center'); }
+    }
+  }
+  // TAKEAWAY stage
+  if (t >= T.rare - 0.2) {
+    let [x, y, w, h] = mbox(0, 9, R_END, R_END + 2); cellBox(x, y, w, h, '#fff', INK, 3);
+    text('RARE FOR ONE USER…', x + w / 2, y + h / 2, `900 ${48 * z * pop(t, T.rare)}px ${UI}`, INK, 'center');
+    if (t >= T.many) { [x, y, w, h] = mbox(0, 9, R_END + 3, R_END + 5); cellBox(x, y, w, h, NO, INK, 3); text('TODAY FOR SOMEONE.', x + w / 2, y + h / 2, `900 ${48 * z * pop(t, T.many)}px ${UI}`, '#fff', 'center'); }
+    if (t >= T.follow2) { [x, y, w, h] = mbox(0, 9, R_END + 6, R_END + 8); cellBox(x, y, w, h, INK, INK, 2); text('FOLLOW  DEBUG DIARIES', x + w / 2, y + h / 2, `900 ${52 * z * pop(t, T.follow2)}px ${UI}`, AMBER, 'center'); }
+  }
+}
+
+// ---------------- the hero: selected cell + reference box ----------------
+function selBox(t) {
+  if (t < T.intel - 0.3) return mbox(2, 7, R_HOOK + 1, R_HOOK + 3);
+  if (t >= T.srt + 0.6 && t < T.nicely - 0.4) { let q = 0; STEPS.forEach(([a], k) => { if (t >= a) q = k; }); return mbox(5, 6, R_FPU + 3 + q, R_FPU + 3 + q); }
+  if (t >= T.old && t < T.real - 0.3) return mbox(4, 5, R_NIC + 4, R_NIC + 4);
+  if (t >= T.five && t < T.twist) { const [c, r] = HOLES[2]; return mbox(c, c, R_TAB + 1 + r, R_TAB + 1 + r); }
+  return null;
+}
+function drawSelection(t) {
+  const b = selBox(t); if (!b) return; const [x, y, w, h] = b;
+  g.lineWidth = 4; g.strokeStyle = INK; g.strokeRect(x - 2, y - 2, w + 4, h + 4);
+  const o = 7; g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.strokeRect(x - o, y - o, w + 2 * o, h + 2 * o);
+  g.setLineDash([8, 6]); g.lineDashOffset = -t * 60; g.strokeStyle = AMBER; g.strokeRect(x - o, y - o, w + 2 * o, h + 2 * o); g.setLineDash([]);
+  rect(x + w - 5, y + h - 5, 11, 11, INK); g.strokeStyle = AMBER; g.lineWidth = 2; g.strokeRect(x + w - 5, y + h - 5, 11, 11);
+}
+function drawRef(t) {   // reference boxes: the step's digit cell ↔ the table cell it reads
+  if (t < T.ask + 0.3 || t >= T.nicely - 0.4) return;
+  const k = eo(seg(t, T.ask + 0.3, T.ask + 0.7));
+  const a = mbox(5, 6, R_FPU + 6, R_FPU + 6), [c, r] = STEP_CELL, b = mbox(c, c, R_TAB + 1 + r, R_TAB + 1 + r);
+  g.save(); g.globalAlpha = k; g.lineWidth = 4; g.strokeStyle = REF;
+  g.strokeRect(a[0], a[1], a[2], a[3]); g.strokeRect(b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4);
+  g.fillStyle = 'rgba(47,111,224,0.16)'; g.fillRect(b[0], b[1], b[2], b[3]);
+  g.setLineDash([10, 8]); line(a[0] + a[2] / 2, a[1] + a[3], b[0] + b[2] / 2, b[1], REF, 3); g.setLineDash([]);
+  g.restore();
+}
+function drawHoleNote(t) {
+  if (t < T.should || t >= T.twist) return;
+  const k = eo(seg(t, T.should, T.should + 0.25)), [c, r] = HOLES[2], [x, y, w, h] = mbox(c, c, R_TAB + 1 + r, R_TAB + 1 + r);
+  const bw = 430, bh = 104, bx = Math.min(W - bw - 20, Math.max(ROWH_W + 20, x - bw + w)), by = y + h + 120;
+  g.globalAlpha = k * (1 - seg(t, T.twist - 0.3, T.twist));
+  line(x + w / 2, y + h, bx + bw - 60, by, INK, 1.5);
+  rect(bx, by, bw, bh, NOTE); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(bx + 0.75, by + 0.75, bw - 1.5, bh - 1.5);
+  text('should be:  +2', bx + 20, by + 32, `700 28px ${UI}`, '#3f8a00');
+  if (t >= T.zero) text('holds:  0   (5 cells)', bx + 20, by + 72, `800 28px ${UI}`, NO);
+  g.globalAlpha = 1;
+}
+
+// ---------------- sheet ----------------
+function drawSheet(t) {
+  const z = CAM.z;
+  g.save(); g.beginPath(); g.rect(ROWH_W, SHEET_Y, VW, VH); g.clip();
+  rect(ROWH_W, SHEET_Y, VW, VH, '#ffffff');
+  const j0 = Math.max(0, Math.floor((CAM.y - (VCY - SHEET_Y) / z) / RH)), j1 = Math.ceil((CAM.y + (SHEET_B - VCY) / z) / RH);
+  const fs = 14 * z, showVal = fs >= 6.5;
+  const light = new Path2D(), dark = new Path2D();
+  const i1 = Math.ceil((CAM.x + (W - VCX) / z) / CWD);
+  for (let i = 0; i <= i1; i++) {
+    const x = XC(i), w = XC(i + 1) - x;
+    for (let j = j0; j <= j1; j++) {
+      const y = YR(j), h = YR(j + 1) - y;
+      const c = i < NC ? cellAt(i, j, t) : null;
+      if (c && c.fill) rect(x, y, w, h, c.fill);
+      if (c && c.flash) rect(x, y, w, h, `rgba(255,255,255,${c.flash})`);
+      const p = c && c.fill ? dark : light; p.moveTo(x + w + 0.5, y); p.lineTo(x + w + 0.5, y + h); p.moveTo(x, y + h + 0.5); p.lineTo(x + w, y + h + 0.5);
+      if (showVal && c && c.val) text(c.val, x + w / 2, y + h / 2 + 0.5, `${c.bold ? 700 : 500} ${c.val.length < 3 ? fs * 1.35 : fs}px ${UI}`, c.ink, 'center');
+    }
+  }
+  g.lineWidth = 1; g.strokeStyle = '#dad9d3'; g.stroke(light); g.strokeStyle = 'rgba(6,4,18,0.42)'; g.stroke(dark);
+  merged(t); drawRef(t); drawSelection(t); drawHoleNote(t);
+  g.restore();
+}
+function drawHeaders(t) {
+  const z = CAM.z, HDR = Math.round(32 * clamp(Math.sqrt(z), 1, 1.35)), top = SHEET_Y - HDR, b = selBox(t);
+  rect(0, top, W, HDR, HEAD);
+  g.save(); g.beginPath(); g.rect(ROWH_W, top, VW, HDR); g.clip();
+  for (let i = 0; i < NC + 8; i++) {
+    const x = XC(i), w = XC(i + 1) - x; if (x > W) break;
+    const on = b && x >= b[0] - 1 && x + w <= b[0] + b[2] + 1;
+    if (on) rect(x, top, w, HDR, '#ffd98a');
+    if (w > 16) text(colName(i), x + w / 2, top + HDR / 2 + 1, `${on ? 700 : 500} 18px ${UI}`, on ? INK : '#55554f', 'center');
+    line(x + 0.5, top + 4, x + 0.5, SHEET_Y, '#c4c3bc');
+  }
+  g.restore();
+  line(0, SHEET_Y - 0.5, W, SHEET_Y - 0.5, '#9a9a94');
+  rect(0, SHEET_Y, ROWH_W, VH, HEAD);
+  g.save(); g.beginPath(); g.rect(0, SHEET_Y, ROWH_W, VH); g.clip();
+  const j0 = Math.max(0, Math.floor((CAM.y - (VCY - SHEET_Y) / z) / RH)), j1 = Math.ceil((CAM.y + (SHEET_B - VCY) / z) / RH);
+  for (let j = j0; j <= j1; j++) {
+    const y = YR(j), h = YR(j + 1) - y, on = b && y >= b[1] - 1 && y + h <= b[1] + b[3] + 1;
+    if (on) rect(0, y, ROWH_W, h, '#ffd98a');
+    if (h > 12) text(String(j + 1), ROWH_W - 8, y + h / 2 + 1, `${on ? 700 : 500} ${Math.min(17, h - 2)}px ${UI}`, on ? INK : '#5a5a54', 'right');
+    line(6, y + 0.5, ROWH_W, y + 0.5, '#cfcec8');
+  }
+  g.restore();
+  line(ROWH_W - 0.5, top, ROWH_W - 0.5, SHEET_B, '#9a9a94');
+  rect(0, top, ROWH_W, HDR, '#e0dfd9');
+}
+
+// ---------------- the formula bar speaks the lines ----------------
+const FX = [
+  [T.yr + 0.1, T.yr + 1.2, '=4195835/3145727', 'C3', ''],
+  [T.intel - 0.1, T.intel + 0.6, '=BUG("FDIV")', 'A9', '→ floating-point divide'],
+  [T.still, T.still + 0.7, '=COST(recall)', 'A14', ''],
+  [T.follow, T.follow + 0.8, '=FOLLOW(one division)', 'A19', ''],
+  [T.ask + 0.1, T.ask + 0.8, '=LOOKUP(rem, table)', 'F24', '→ next digit'],
+  [T.nicely, T.nicely + 0.8, '=COMPARE(486, Pentium)', 'A50', ''],
+  [T.code - 0.1, T.code + 0.5, '=CHECK(my code)', 'A59', '= fine'],
+  [T.real, T.real + 0.7, '=TABLE(2048 cells)', 'A32', '1,066 used · 5 wrong'],
+  [T.script, T.script + 0.8, '=LOAD_TABLE(script)', 'A32', '→ 5 entries missed (Intel)'],
+  [T.filled, T.filled + 0.6, '=FILL(+2)', 'A32', '→ fixed in new chips'],
+  [T.rare - 0.1, T.rare + 0.5, '=RARE(1 user)', 'A65', ''],
+  [T.follow2, T.follow2 + 0.6, '@debugdiaries.io', 'A71', ''],
+];
+FX.forEach(([a, b, s]) => { addKeys(s, a, b); EV.push({ t: b + 0.08, type: 'enter' }); });
+function drawChrome(t) {
+  rect(0, 0, W, TITLE_H, SHELL);
+  for (let n = 0; n < 3; n++) { g.fillStyle = '#c6c5bf'; g.beginPath(); g.arc(22 + n * 22, TITLE_H / 2, 7, 0, 7); g.fill(); }
+  text('fdiv-1994.sheet', 96, TITLE_H / 2 + 1, `700 19px ${UI}`, '#333');
+  text('DEBUG DIARIES · #047', W - 18, TITLE_H / 2 + 1, `800 17px ${UI}`, IND, 'right');
+  line(0, TITLE_H - 0.5, W, TITLE_H - 0.5, '#b5b4ae');
+  const ty = TITLE_H, m = ty + TOOL_H / 2; rect(0, ty, W, TOOL_H, SHELL2);
+  let x = 16; const btn = (wd, draw, on) => { if (on) { rect(x, ty + 8, wd, TOOL_H - 16, '#ffe2a3'); g.strokeStyle = '#c9a24f'; g.lineWidth = 1; g.strokeRect(x + .5, ty + 8.5, wd - 1, TOOL_H - 17); } draw(x); x += wd + 6; };
+  btn(34, a => text('↶', a + 17, m + 1, `700 24px ${UI}`, '#333', 'center'));
+  btn(34, a => text('B', a + 17, m + 1, `800 20px ${UI}`, '#222', 'center'));
+  btn(34, a => text('÷', a + 17, m + 1, `700 22px ${UI}`, '#222', 'center'), t < T.intel);
+  const cf = (t >= T.five && t < T.five + 2.5) || (t >= T.filled && t < T.filled + 2.5) || (t >= T.mismatch && t < T.mismatch + 2) || (t >= T.many && t < T.many + 2.5);
+  btn(230, a => { [INK, OK, NO, IND, AMBER].forEach((c, n) => rect(a + 10 + n * 6, m - 9, 6, 18, c)); text('Conditional format', a + 50, m + 1, `600 17px ${UI}`, '#222'); }, cf);
+  const rule = t < T.fpu ? 'Rule: wrong digit → red' : t < T.real ? 'Rule: colour = digit −2…+2' : t < T.fix ? 'Rule: should be +2 → red' : 'Rule: correct → lime';
+  btn(380, a => text(rule, a + 10, m + 1, `500 17px ${UI}`, '#444'));
+  line(0, ty + TOOL_H - 0.5, W, ty + TOOL_H - 0.5, '#c8c7c1');
+  const fy = TITLE_H + TOOL_H, fm = fy + FBAR_H / 2 + 1; rect(0, fy, W, FBAR_H, '#f8f7f3');
+  let F = null; for (const f of FX) if (t >= f[0]) F = f;
+  rect(12, fy + 14, 96, FBAR_H - 28, '#fff'); g.strokeStyle = '#b3b2ac'; g.lineWidth = 1; g.strokeRect(12.5, fy + 14.5, 95, FBAR_H - 29);
+  text(F ? F[3] : 'C3', 24, fm, `700 20px ${UI}`, INK);
+  text('fx', 132, fm, `italic 700 22px ${UI}`, '#333', 'center');
+  rect(156, fy + 10, W - 168, FBAR_H - 20, '#fff'); g.strokeStyle = '#b3b2ac'; g.strokeRect(156.5, fy + 10.5, W - 169, FBAR_H - 21);
+  if (F) {
+    const s = typed(F[2], t, F[0], F[1]), f = `700 30px ${UI}`;
+    text(s, 172, fm, f, F[2].startsWith('=') ? INK : IND); const ex = 172 + tw(s, f);
+    if (t < F[1] + 0.1 && Math.floor(t * 8) % 2 === 0) rect(ex + 3, fy + 20, 3, FBAR_H - 40, INK);
+    if (t >= F[1] && F[4]) { const af = `600 21px ${UI}`; let a = F[4]; while (tw(a, af) > W - ex - 50 && a.length > 4) a = a.slice(0, -2); text(a, ex + 18, fm + 1, af, F[4].includes('wrong') || F[4].includes('missed') ? NO : F[4].includes('fixed') ? '#3f8a00' : '#7a7a74'); }
+  }
+  line(0, fy + FBAR_H - 0.5, W, fy + FBAR_H - 0.5, '#b5b4ae');
+  const by = SHEET_B; rect(0, by, W, TABS_H, '#e5e4de'); line(0, by + .5, W, by + .5, '#9a9a94');
+  const tabs = [['IMPACT', 0], ['INVESTIGATE', T.follow], ['CLUE', T.mismatch], ['ROOT CAUSE', T.real], ['FIX', T.fix]];
+  let cur = 0; tabs.forEach(([, tt], q) => { if (t >= tt) cur = q; });
+  let tx = 10;
+  tabs.forEach(([name], q) => {
+    const on = q === cur, f = `${on ? 800 : 600} 17px ${UI}`, wd = tw(name, f) + 30;
+    if (on) { rect(tx, by, wd, TABS_H - 4, '#fff'); line(tx, by + TABS_H - 4, tx + wd, by + TABS_H - 4, q === 4 ? '#3f8a00' : q >= 2 ? NO : AMBER, 4); }
+    text(name, tx + wd / 2, by + TABS_H / 2, f, on ? INK : q < cur ? '#3a3a34' : '#9a9a94', 'center');
+    line(tx + wd + .5, by + 8, tx + wd + .5, by + TABS_H - 8, '#b5b4ae'); tx += wd;
+  });
+  const sy = by + TABS_H, sm = sy + STAT_H / 2 + 1; rect(0, sy, W, STAT_H, INK);
+  let mode = 'Ready', msg = 'Illustrative sheet  ·  sources: Intel / Nicely via Wikipedia, righto.com, MathWorks';
+  if (t < T.yr + 1.2) mode = 'Edit';
+  else if (t >= T.fpu && t < T.ask) { mode = 'Recalc'; msg = 'Painting the lookup table  ·  2,048 cells, 1,066 used'; }
+  else if (t >= T.five && t < T.twist) { mode = 'Recalc'; msg = '5 cells: 0 where +2 belongs'; }
+  else if (t >= T.filled && t < T.rare) { mode = 'Recalc'; msg = 'Table filled  ·  division correct again'; }
+  else if (t >= T.one && t < T.follow2) { mode = 'Recalc'; msg = 'Millions of users × billions of divisions'; }
+  rect(0, sy, 96, STAT_H, mode === 'Recalc' ? AMBER : mode === 'Edit' ? '#3a3326' : INK);
+  text(mode, 48, sm, `700 16px ${UI}`, mode === 'Recalc' ? INK : '#fff', 'center');
+  text(msg, 110, sm, `500 15px ${UI}`, 'rgba(255,255,255,0.82)');
+}
+
+// ---------------- subtitles: a cell comment ----------------
+const SUBS = [
+  [0.06, 1.85, '1994.'], [1.913, 3.85, 'You buy a new Pentium computer,'], [3.927, 8.6, 'do a simple division in a spreadsheet… and the answer is wrong from the 4th decimal.'], [8.735, 10.5, 'How can a computer be wrong?'],
+  [10.69, 13.75, "This was Intel's famous Pentium FDIV bug."], [13.824, 18.6, 'Intel said a typical user would see it once in 27,000 years.'], [18.741, 21.7, 'Still, it cost them $475 million.'],
+  [21.932, 24.1, "Let's follow one division."], [24.161, 26.6, "It reaches the chip's floating-point unit."], [26.639, 31.9, 'There, a method called SRT makes 2 bits of the answer per step.'],
+  [32.001, 35.3, 'And at every step, the chip asks a lookup table:'], [35.376, 38.3, 'what is the next digit? From −2 to +2.'],
+  [38.518, 41.9, 'Prof. Thomas Nicely was researching prime numbers,'], [41.947, 43.7, "and his results didn't match."], [43.757, 46.4, 'First suspect: his own code. Then the motherboard.'],
+  [46.434, 48.15, 'Months of ruling things out.'], [48.214, 51.2, 'But on an older computer, the same math was right.'],
+  [51.383, 54.8, 'The real cause: five cells of that lookup table.'], [54.841, 56.7, 'Where +2 belonged, there was 0.'], [56.73, 61.9, 'Per Intel, the script that loaded the table into the chip had a mistake.'],
+  [61.949, 66.45, "Twist: Intel's own testing had already found this bug."], [66.522, 68.85, 'Fix: new chips got the table filled,'], [68.915, 72.0, 'and in December Intel offered to replace everyone’s chip.'],
+  [72.226, 75.5, 'A rare bug is rare only for one user.'], [75.579, 79.1, 'Across millions of users, it is happening to someone today.'], [79.199, 81.4, 'Follow Debug Diaries.'],
+];
+function drawSubs(t) {
+  for (const [a, b, s] of SUBS) {
+    const k = Math.min(seg(t, a - 0.04, a + 0.1), 1 - seg(t, b - 0.08, b + 0.04)); if (k <= 0) continue;
+    const f = `600 34px ${UI}`, words = s.split(' '), L = []; let cur = '';
+    for (const wd of words) { const c = cur ? cur + ' ' + wd : wd; if (tw(c, f) > 880 && cur) { L.push(cur); cur = wd; } else cur = c; } L.push(cur);
+    const lh = 46, h = L.length * lh + 34, w = Math.max(...L.map(l => tw(l, f))) + 56, x = ROWH_W + 14, y = SHEET_B - h - 18;
+    g.save(); g.globalAlpha = k;
+    rect(x, y, w, h, NOTE); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x + .75, y + .75, w - 1.5, h - 1.5);
+    g.fillStyle = NO; g.beginPath(); g.moveTo(x + w - 16, y + 1.5); g.lineTo(x + w - 1.5, y + 1.5); g.lineTo(x + w - 1.5, y + 16); g.fill();
+    L.forEach((l, q) => text(l, x + 26, y + 17 + lh / 2 + q * lh, f, INK));
+    g.restore();
+  }
+}
+
+function setup(t) {
+  CAM = camera(t);
+  const HDR = Math.round(32 * clamp(Math.sqrt(CAM.z), 1, 1.35));
+  SHEET_Y = TITLE_H + TOOL_H + FBAR_H + HDR; VW = W - ROWH_W; VH = SHEET_B - SHEET_Y;
+  VCX = ROWH_W + VW / 2; VCY = SHEET_Y + (SHEET_B - 180 - SHEET_Y) / 2;
+  CAM.x = Math.max(CAM.x, (VCX - ROWH_W) / CAM.z); CAM.y = Math.max(CAM.y, (VCY - SHEET_Y) / CAM.z);
+}
+function renderFull(t) { setup(t); rect(0, 0, W, H, '#1a1a1a'); drawSheet(t); drawHeaders(t); drawChrome(t); drawSubs(t); }
+for (const [t, ty] of [[T.yr + 1.3, 'pop'], [T.wrong, 'err'], [T.wrong - 0.4, 'pop'], [10.8, 'whoosh'], [T.cost + 0.35, 'err'], [T.yrs + 1.0, 'pop'], [21.8, 'whoosh'], [32.2, 'whoosh'], [T.ask + 0.3, 'pop'],
+  [38.6, 'whoosh'], [T.mismatch, 'err'], [T.code + 0.5, 'strike'], [T.mobo + 0.5, 'strike'], [T.old, 'ding'], [T.real - 0.9, 'silence'], [51.2, 'whoosh'], [T.five, 'err'], [T.zero, 'err'],
+  [T.twist - 0.6, 'silence'], [T.twist + 0.6, 'pop'], [T.filled, 'win'], [T.dec, 'win'], [72.6, 'whoosh'], [75.0, 'whoosh'], [T.many, 'err'], [T.follow2, 'win']]) EV.push({ t, type: ty });
+EV.sort((a, b) => a.t - b.t);
+window.DUR = DUR; window.EV = EV;
+window.render = t => renderFull(t);
+window.TEXTS = t => [];
+document.fonts.load(`700 20px Inter`, 'Ab12').then(() => document.fonts.ready).then(() => { window.render(0); window.READY = true; });
+</script></body></html>

@@ -1,0 +1,11 @@
+साल उन्नीस सौ चौरानवे। तुमने नया Pentium computer लिया, spreadsheet में एक सीधा सा division किया… और जवाब चौथे digit से ग़लत। Computer ग़लत कैसे हो सकता है?
+---
+ये था Intel का मशहूर Pentium FDIV bug। Intel ने कहा, typical user को ये गलती सत्ताईस हज़ार साल में एक बार दिखेगी। फिर भी, इसकी कीमत पड़ी चार सौ पचहत्तर million dollars।
+---
+चलो एक division के साथ चलते हैं। वो chip के floating point unit में पहुँचता है। वहाँ SRT नाम का तरीका, हर step पर जवाब के दो bits निकालता है। और हर step पर chip एक lookup table से पूछता है, अगला digit क्या हो? minus two से plus two तक।
+---
+Professor Thomas Nicely prime numbers पर research कर रहे थे, और results मेल नहीं खा रहे थे। पहला शक, अपना code, फिर motherboard। महीनों तक सब rule out किया। पर पुराने computer पर वही calculation बिल्कुल सही था।
+---
+असली वजह, उस lookup table के पाँच cells। जहाँ plus two होना चाहिए था, वहाँ zero था। Intel के मुताबिक़, table को chip में load करने वाली script में गलती थी। Twist ये, कि Intel की अपनी testing में ये bug पहले ही मिल चुका था। Fix, नए chips में table भरा गया, और December में Intel ने सबको chip replace करने का offer दिया।
+---
+Rare bug, rare सिर्फ़ एक user के लिए होता है, लाखों users पर वो किसी न किसी के साथ आज हो रहा है। Follow करो Debug Diaries।
