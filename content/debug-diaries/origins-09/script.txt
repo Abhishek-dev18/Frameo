@@ -1,0 +1,11 @@
+रोज़ git commit, git push करते हो. पर कभी सोचा, इसका नाम git क्यों है? और ये बना कैसे? कहानी शुरू होती है, एक झगड़े से.
+---
+2002 से Linux kernel का code, BitKeeper नाम के एक commercial tool में manage होता था, free license पर. फिर 2005 में, एक dispute के बाद, वो free license वापस ले लिया गया.
+---
+Linus Torvalds को कोई दूसरा tool पसंद नहीं आया. तो उन्होंने kernel का काम रोका, और खुद लिखना शुरू किया. 7 April 2005 को git ने अपना पहला commit किया, और करीब दस दिन में ये kernel संभालने लायक बन गया.
+---
+अब नाम. British slang में git का मतलब है, एक ज़िद्दी, unpleasant इंसान. Linus ने मज़ाक में कहा, मैं अपने सारे projects अपने नाम पर रखता हूँ. पहले Linux, अब git.
+---
+Git के README में भी यही मज़ाक है. Mood अच्छा हो, तो git मतलब global information tracker. और जब टूट जाए, तो कुछ ऐसा, जो यहाँ बोल नहीं सकते.
+---
+तो अगली बार git push करो, याद रखना, दुनिया का सबसे popular version control, एक झगड़े और एक self-roast से पैदा हुआ था. Follow करो Debug Diaries.

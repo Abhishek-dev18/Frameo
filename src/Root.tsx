@@ -30,6 +30,7 @@ import {Origins05, O5_TOTAL} from "./debugdiaries/Origins05";
 import {Origins06, O6_TOTAL} from "./debugdiaries/Origins06";
 import {Origins07, O7_TOTAL} from "./debugdiaries/Origins07";
 import {Origins08, O8_TOTAL} from "./debugdiaries/Origins08";
+import {Origins09, O9_TOTAL} from "./debugdiaries/Origins09";
 import {Inside01, I1_TOTAL} from "./debugdiaries/Inside01";
 import {Inside02, I2_TOTAL} from "./debugdiaries/Inside02";
 import {DebugDiaries009, E9_TOTAL} from "./debugdiaries/Entry009";
@@ -95,6 +96,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Origins06" component={Origins06} durationInFrames={O6_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="Origins07" component={Origins07} durationInFrames={O7_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="Origins08" component={Origins08} durationInFrames={O8_TOTAL} fps={30} width={1080} height={1920} />
+    <Composition id="Origins09" component={Origins09} durationInFrames={O9_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="Inside01" component={Inside01} durationInFrames={I1_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="Inside02" component={Inside02} durationInFrames={I2_TOTAL} fps={30} width={1080} height={1920} />
     <Composition id="DebugDiaries009" component={DebugDiaries009} durationInFrames={E9_TOTAL} fps={30} width={1080} height={1920} />
