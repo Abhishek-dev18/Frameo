@@ -1,0 +1,260 @@
+[
+ {
+  "id": "v1",
+  "hi": "Phone की screen को छुआ, और phone को तुरंत पता चल गया कि आपने कहाँ छुआ. पर एक सख़्त glass, आपकी उँगली को महसूस कैसे करता है? चलो, अंदर चलते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Screen ko chhua, aur phone ko turant pata chal gaya kahan.",
+    "en": "You touch the screen, and the phone instantly knows where."
+   },
+   {
+    "t": 4.139,
+    "hg": "Par ek sakht glass, aapki ungli ko mehsoos kaise karta hai?",
+    "en": "But how does a hard piece of glass feel your finger?"
+   },
+   {
+    "t": 7.783,
+    "hg": "Chalo, andar chalte hain.",
+    "en": "Let's go inside."
+   }
+  ]
+ },
+ {
+  "id": "v2",
+  "hi": "ये रहा आपका phone. ऊपर से ये बस glass का एक टुकड़ा है. पर उस glass के ठीक नीचे, एक बहुत पतली, transparent परत छुपी है, जो हर छुअन पकड़ती है. इसे touch sensor कहते हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ye raha aapka phone.",
+    "en": "Here's your phone."
+   },
+   {
+    "t": 1.47,
+    "hg": "Upar se ye bas glass ka ek tukda hai.",
+    "en": "From the top, it's just a piece of glass."
+   },
+   {
+    "t": 3.644,
+    "hg": "Par glass ke theek neeche, ek patli transparent parat hai,",
+    "en": "But right under the glass is a thin, transparent layer"
+   },
+   {
+    "t": 8.073,
+    "hg": "jo har chhuan pakadti hai.",
+    "en": "that catches every touch."
+   },
+   {
+    "t": 9.696,
+    "hg": "Ise touch sensor kehte hain.",
+    "en": "It's called the touch sensor."
+   }
+  ]
+ },
+ {
+  "id": "v3",
+  "hi": "Screen असल में layers का एक sandwich है. सबसे ऊपर cover glass, उसके नीचे touch sensor, और सबसे नीचे display. Sensor की lines, ITO नाम के एक transparent conductor से बनती हैं. इसीलिए वो current तो चलाती हैं, पर picture को नहीं ढकतीं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Screen asal mein layers ka ek sandwich hai.",
+    "en": "The screen is really a sandwich of layers."
+   },
+   {
+    "t": 2.455,
+    "hg": "Sabse upar cover glass,",
+    "en": "Cover glass on top,"
+   },
+   {
+    "t": 4.128,
+    "hg": "uske neeche touch sensor,",
+    "en": "the touch sensor below it,"
+   },
+   {
+    "t": 5.68,
+    "hg": "aur sabse neeche display.",
+    "en": "and the display at the bottom."
+   },
+   {
+    "t": 6.972,
+    "hg": "Sensor ki lines ITO naam ke transparent conductor se banti hain.",
+    "en": "The sensor's lines are made of a transparent conductor called ITO."
+   },
+   {
+    "t": 10.893,
+    "hg": "Isiliye wo current to chalati hain,",
+    "en": "So they carry current,"
+   },
+   {
+    "t": 12.832,
+    "hg": "par picture ko nahi dhakti.",
+    "en": "but don't hide the picture."
+   }
+  ]
+ },
+ {
+  "id": "v4",
+  "hi": "अब और पास से देखिए. ये sensor एक जाल है. कुछ lines आड़ी हैं, कुछ खड़ी. यानी rows और columns. एक common design में, ये छोटे-छोटे diamonds से बनी होती हैं, और हर diamond, बस कुछ millimetre का होता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Ab aur paas se dekhiye.",
+    "en": "Now look closer."
+   },
+   {
+    "t": 1.386,
+    "hg": "Ye sensor ek jaal hai.",
+    "en": "This sensor is a grid."
+   },
+   {
+    "t": 2.947,
+    "hg": "Kuch lines aadi hain, kuch khadi.",
+    "en": "Some lines run across, some run down."
+   },
+   {
+    "t": 5.151,
+    "hg": "Yaani rows aur columns.",
+    "en": "Rows and columns."
+   },
+   {
+    "t": 6.848,
+    "hg": "Ek common design mein, ye chhote-chhote diamonds se banti hain,",
+    "en": "In a common design, they're made of small diamonds,"
+   },
+   {
+    "t": 9.994,
+    "hg": "aur har diamond bas kuch millimetre ka hota hai.",
+    "en": "and each diamond is just a few millimetres."
+   }
+  ]
+ },
+ {
+  "id": "v5",
+  "hi": "Phone के अंदर एक touch chip है. वो एक बार में एक line पर signal भेजता है, और दूसरी तरफ़ की हर line पर सुनता है. इस तरह, हर crossing को बारी-बारी check किया जाता है. और ये पूरा scan, लगातार चलता रहता है.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Phone ke andar ek touch chip hai.",
+    "en": "Inside the phone is a touch chip."
+   },
+   {
+    "t": 2.47,
+    "hg": "Wo ek baar mein ek line par signal bhejta hai,",
+    "en": "It sends a signal on one line at a time"
+   },
+   {
+    "t": 5.151,
+    "hg": "aur doosri taraf ki har line par sunta hai.",
+    "en": "and listens on every line the other way."
+   },
+   {
+    "t": 7.265,
+    "hg": "Is tarah har crossing baari-baari check hoti hai.",
+    "en": "So every crossing gets checked, one by one."
+   },
+   {
+    "t": 10.424,
+    "hg": "Aur ye poora scan lagaatar chalta rehta hai.",
+    "en": "And the whole scan runs nonstop."
+   }
+  ]
+ },
+ {
+  "id": "v6",
+  "hi": "आपकी उँगली, एक crossing से कहीं बड़ी है. तो छूते ही, आस-पास के कई crossings एक साथ बदलते हैं. Chip इन सबकी readings मिलाकर, बीच का सही point निकाल लेता है. और हर crossing अलग से पढ़ा जाता है, इसलिए कई उँगलियाँ भी एक साथ पकड़ में आती हैं.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Aapki ungli, ek crossing se kahin badi hai.",
+    "en": "Your finger is much bigger than one crossing."
+   },
+   {
+    "t": 3.033,
+    "hg": "To chhoote hi, aas-paas ke kai crossings badalte hain.",
+    "en": "So a touch changes several nearby crossings at once."
+   },
+   {
+    "t": 6.558,
+    "hg": "Chip sabki readings milakar, beech ka sahi point nikaalta hai.",
+    "en": "The chip combines their readings to find the exact centre."
+   },
+   {
+    "t": 10.186,
+    "hg": "Aur har crossing alag se padha jaata hai,",
+    "en": "And each crossing is read on its own,"
+   },
+   {
+    "t": 12.517,
+    "hg": "isliye kai ungliyan bhi ek saath pakad mein aati hain.",
+    "en": "so several fingers are caught at once too."
+   }
+  ]
+ },
+ {
+  "id": "v7",
+  "hi": "पर एक crossing बदलता क्यों है? जहाँ row और column मिलते हैं, वहाँ एक छोटा सा capacitor बनता है, जिसके बीच charge का एक field रहता है. आपका शरीर भी बिजली चलाता है. तो उँगली पास आते ही, वो इस field में दख़ल देती है. ये बदलाव बहुत ही छोटा होता है, femtofarads में.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "Par ek crossing badalta kyun hai?",
+    "en": "But why does a crossing change?"
+   },
+   {
+    "t": 1.94,
+    "hg": "Jahan row aur column milte hain, wahan ek chhota capacitor banta hai,",
+    "en": "Where a row meets a column, a tiny capacitor forms,"
+   },
+   {
+    "t": 6.557,
+    "hg": "jiske beech charge ka ek field rehta hai.",
+    "en": "with a field of charge between them."
+   },
+   {
+    "t": 9.055,
+    "hg": "Aapka shareer bhi bijli chalata hai.",
+    "en": "Your body conducts electricity too."
+   },
+   {
+    "t": 11.156,
+    "hg": "To ungli paas aate hi, wo is field mein dakhal deti hai.",
+    "en": "So as your finger comes close, it disturbs that field."
+   },
+   {
+    "t": 14.269,
+    "hg": "Ye badlaav bahut chhota hota hai, femtofarads mein.",
+    "en": "The change is tiny, measured in femtofarads."
+   }
+  ]
+ },
+ {
+  "id": "v8",
+  "hi": "तो सफ़र ये था: glass, sensor, rows और columns का जाल, एक crossing, और उसका electric field. हर tap के पीछे, यही पूरा scan. Follow करो Debug Diaries.",
+  "cues": [
+   {
+    "t": 0.06,
+    "hg": "To safar ye tha:",
+    "en": "So that was the journey:"
+   },
+   {
+    "t": 1.183,
+    "hg": "glass, sensor, rows aur columns ka jaal,",
+    "en": "glass, the sensor, the grid of rows and columns,"
+   },
+   {
+    "t": 4.625,
+    "hg": "ek crossing, aur uska electric field.",
+    "en": "one crossing, and its electric field."
+   },
+   {
+    "t": 7.258,
+    "hg": "Har tap ke peeche, yahi poora scan.",
+    "en": "Behind every tap, this whole scan."
+   },
+   {
+    "t": 9.876,
+    "hg": "Follow karo Debug Diaries.",
+    "en": "Follow Debug Diaries."
+   }
+  ]
+ }
+]
